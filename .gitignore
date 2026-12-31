@@ -17,3 +17,10 @@ build/
 *.apk
 *.aab
 *.apks
+
+# Flutter
+.dart_tool/
+.flutter-plugins-dependencies
+.flutter-plugins
+key.properties
+
