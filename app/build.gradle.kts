@@ -116,6 +116,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     if (legacyAudio) implementation(project(":decoder-ffmpeg"))
     implementation(project(":core")) { exclude(group = "org.json") }
+    implementation(project(":feature-iduanju"))
     // Keep host aligned with the Media3 version already verified on the TV box.
     implementation("androidx.media3:media3-exoplayer:1.9.2")
     implementation("androidx.media3:media3-exoplayer-hls:1.9.2")
