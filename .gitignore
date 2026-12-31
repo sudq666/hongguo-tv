@@ -1,0 +1,19 @@
+# 本地发行线坐标（含可选令牌），不入库
+update.properties
+keystore.properties
+local.properties
+
+# 签名材料不入库，CI 通过 secrets 注入
+signing/
+*.keystore
+*.jks
+*.b64
+
+# 构建产物
+build/
+.gradle/
+.kotlin/
+.idea/
+*.apk
+*.aab
+*.apks
