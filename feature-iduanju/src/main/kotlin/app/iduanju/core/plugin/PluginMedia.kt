@@ -25,6 +25,17 @@ object PluginMedia {
         val h = o.optJSONObject("h")?.let { x -> x.keys().asSequence().associateWith { x.optString(it) } } ?: emptyMap()
         return Ref(rest.substring(0, i), u, h, o.optJSONObject("t"))
     }
+    /** JMComic stripe plan (hect0x7/JMComic-Crawler-Python decode_and_save): (srcY, dstY, height) per band. */
+    fun stripes(h: Int, num: Int): List<Triple<Int, Int, Int>> {
+        if (num <= 1 || h < num) return emptyList()
+        val over = h % num
+        return (0 until num).map { i ->
+            var move = h / num; val ySrc = h - move * (i + 1) - over; var yDst = move * i
+            if (i == 0) move += over else yDst += over
+            Triple(ySrc, yDst, move)
+        }
+    }
+
     /** AES transform (stripes needs a bitmap and is done by the app). */
     fun aes(t: JSONObject, data: ByteArray): ByteArray {
         val enc = t.optString("keyEncoding", "utf8")

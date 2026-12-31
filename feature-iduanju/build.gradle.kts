@@ -9,6 +9,8 @@ android {
     compileSdk = 36
     defaultConfig {
         minSdk = 24
+        buildConfigField("String", "VERSION_NAME", "\"0.1.01\"")
+        buildConfigField("int", "VERSION_CODE", "1000001")
         consumerProguardFiles("consumer-rules.pro")
     }
     compileOptions {
@@ -32,5 +34,29 @@ dependencies {
     implementation("org.mozilla:rhino:1.7.15")
     implementation("org.yaml:snakeyaml:2.4")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    implementation("androidx.compose.ui:ui:1.9.4")
+    implementation("androidx.compose.ui:ui-tooling-preview:1.9.4")
+    implementation("androidx.compose.foundation:foundation:1.9.4")
+    implementation("androidx.compose.animation:animation:1.9.4")
     implementation("androidx.compose.runtime:runtime")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.navigation:navigation-compose:2.8.5")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.work:work-runtime-ktx:2.10.3")
+    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("androidx.media3:media3-exoplayer:1.9.2")
+    implementation("androidx.media3:media3-exoplayer-hls:1.9.2")
+    implementation("androidx.media3:media3-ui:1.9.2")
+    implementation("androidx.media3:media3-effect:1.9.2")
+    implementation("androidx.media3:media3-datasource:1.9.2")
+    implementation("androidx.media3:media3-datasource-okhttp:1.9.2")
+    implementation("androidx.media3:media3-extractor:1.9.2")
+    implementation("dev.chrisbanes.haze:haze:1.5.0")
+    implementation("com.google.code.gson:gson:2.11.0")
+    implementation("wang.harlon.quickjs:wrapper-android:3.2.3")
+    implementation("androidx.tv:tv-material:1.0.0")
+    debugImplementation("androidx.compose.ui:ui-tooling")
 }
