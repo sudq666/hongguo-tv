@@ -32,6 +32,9 @@ internal object GuomuAccess {
     private const val SALT = "guomu-tv:pin:v2:"
     private const val TAG = "GuomuAccess"
 
+    /** 出厂初始密码；首次解锁即用它，改密后只存新密码摘要。 */
+    private const val DEFAULT_PIN = "9527"
+
     const val PIN_LENGTH = 4
 
     /** 会话级解锁态：进程退出即清零，不写进 prefs。 */
@@ -54,8 +57,11 @@ internal object GuomuAccess {
 
     fun verifyPin(context: Context, pin: String): Boolean {
         if (!isValidPin(pin)) return false
-        val stored = prefs(context).getString(KEY_PIN, null) ?: return false
-        val expected = decode(stored) ?: return false
+        val stored = prefs(context).getString(KEY_PIN, null)
+        // 还没改过密码时，出厂默认 9527 可解锁；改密后只比对持久化摘要。
+        val expected = stored?.let { decode(it) } ?: return MessageDigest.isEqual(
+            digest(pin), digest(DEFAULT_PIN),
+        )
         return MessageDigest.isEqual(digest(pin), expected)
     }
 
