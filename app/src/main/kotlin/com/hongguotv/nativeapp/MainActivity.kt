@@ -464,7 +464,7 @@ class MainActivity : ComponentActivity() {
     private var restoreAppearanceFocus = false
     private var settingsAccountStatus: TextView? = null
     private var settingsGroup = 0
-        // 侧栏分类；开发者模式作为「关于应用」下的子页，侧栏仍停在「关于应用」。
+        // 侧栏分类；开发者模式是设置下的独立二级菜单，与「关于应用」平级。
     private var settingsPanel = 0
     private val settingsPositions = IntArray(6)
     private var settingsSidebar = emptyList<View>()
@@ -2675,7 +2675,7 @@ class MainActivity : ComponentActivity() {
         }
         scroll.addView(content, android.widget.FrameLayout.LayoutParams(-1, -2))
         layout.addView(scroll, lp(0, -1).apply { weight = 1f })
-        val categories = listOf("检查更新", "播放", "外观与操作", "账户", "关于应用")
+        val categories = listOf("检查更新", "播放", "外观与操作", "账户", "关于应用", "开发者模式")
         val entries = mutableListOf<View>()
         fun setting(label: String, action: () -> Unit): TextView {
             val view = SettingsValueView(this).apply {
@@ -2734,7 +2734,6 @@ class MainActivity : ComponentActivity() {
         val render: (Int) -> Unit = { index -> renderPanel(index, false) }
         val buttons = categories.mapIndexed { index, title ->
             button(title, onClick = {
-                // 面板编号与分类编号分开看：开发者模式子页（5）挂在「关于应用」（4）下面。
                 if (settingsPanel != index) renderPanel(index, false)
                 settingsRows.getOrNull(settingsPositions[index].coerceAtMost(settingsRows.lastIndex))?.requestFocus()
             }).apply {
@@ -2744,8 +2743,7 @@ class MainActivity : ComponentActivity() {
                 setPadding(dp(22), dp(10), dp(12), dp(10))
                 sidebar.addView(this, lp(-1, -2).apply { bottomMargin = dp(8) })
                 setOnFocusChangeListener { _, focused ->
-                    // 焦点落回关于应用时若正在看开发者模式子页，不能重新渲染关于面板，否则子页刚点开就被顶回去。
-                    if (focused && settingsPanel != index && !(index == 4 && settingsPanel == 5)) render(index)
+                    if (focused && settingsPanel != index) render(index)
                     background = TvVisual.row(this@MainActivity, focused, settingsGroup == index, category = true)
                     // 焦点在渐变实底上要翻深墨字；只是「当前分类」不着色，字保持可读的前景字。
                     setTextColor(
@@ -2760,14 +2758,13 @@ class MainActivity : ComponentActivity() {
         }
         settingsSidebar = buttons
         renderPanel = { index, enterRows ->
-            // index 是面板编号；开发者模式（5）挂在「关于应用」（4）下面，侧栏仍高亮关于应用。
             settingsPanel = index
-            settingsGroup = if (index == 5) 4 else index
+            settingsGroup = index
             entries.clear()
             settingsAccountStatus = null
             content.removeAllViews()
             scroll.scrollTo(0, 0)
-            val heading = if (index == 5) "关于应用  ·  开发者模式" else categories[index]
+            val heading = categories[index]
             content.addView(text(heading, 20f).apply { setTypeface(null, Typeface.BOLD) })
             content.addView(View(this).apply { setBackgroundColor(TvStyle.outline) }, lp(-1, dp(1)).apply { topMargin = dp(12); bottomMargin = dp(10) })
             when (index) {
@@ -2897,8 +2894,10 @@ class MainActivity : ComponentActivity() {
                     license = setting("开源许可") {
                         tvTools.info("开源许可", "本原生版以 GPL-3.0 发布。\n内容协议与加密处理移植自 drpys（22261ad）。\nAndroidX Media3 / OkHttp：Apache-2.0\nKotlin：Apache-2.0\nBouncy Castle：MIT\n完整源码和许可证见 GitHub：sudq666/hongguo-tv。", license)
                     }
-                    // 开发者模式：未解锁时先在「关于应用」里输密码；解锁后这里进入管理窗（设置/订阅/账号/改密），
-                    // 播放直达由左侧菜单「开发者模式」提供。
+                }
+                5 -> {
+                    // 开发者模式（设置二级菜单）：未解锁先在此输密码；解锁后进入管理区。
+                    // 播放直达由解锁后左侧菜单栏的「开发者模式」提供，不在此混排。
                     if (!GuomuAccess.isEnabled(this@MainActivity)) {
                         setting("开发者模式  ·  输入密码进入") {
                             askGuomuPin(
@@ -2913,53 +2912,48 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     } else {
-                        setting("开发者模式  ·  管理") {
-                            settingsRenderer?.invoke(5)
+                        content.addView(text("开发者模式管理：果幕、i短剧 的设置、订阅与账号；播放直达请在左侧菜单「开发者模式」选择。退出红果后需重新输入密码。", 14f, muted).apply {
+                            setPadding(0, 0, 0, dp(12))
+                        })
+                        // 果幕 自己的设置与账号并入这里：直接打开果幕现成的设置页（不另写一套 UI）。
+                        setting("果幕 · 设置与账号") { openGuomuSettings(null) }
+                        // i短剧 的设置与订阅统一收口在这里：点开直达对应界面，i短剧 内不再保留自己的设置页与密码门禁。
+                        setting("i短剧 · 片源与订阅") { openIduanjuAt("sources", null) }
+                        setting("i短剧 · 设置与同步") { openIduanjuAt("settings", null) }
+                        // 模块随宿主内置，无独立安装/更新入口；这里只展示版本与内置状态。
+                        val statusView = text("", 13f, muted).apply {
+                            setPadding(dp(4), dp(2), dp(4), dp(4))
                         }
-                    }
-                }
-                5 -> {
-                    content.addView(text("开发者模式管理：果幕、i短剧 的设置、订阅与账号；播放直达请在左侧菜单「开发者模式」选择。退出红果后需重新输入密码。", 14f, muted).apply {
-                        setPadding(0, 0, 0, dp(12))
-                    })
-                    // 果幕 自己的设置与账号并入这里：直接打开果幕现成的设置页（不另写一套 UI）。
-                    setting("果幕 · 设置与账号") { openGuomuSettings(null) }
-                    // i短剧 的设置与订阅统一收口在这里：点开直达对应界面，i短剧 内不再保留自己的设置页与密码门禁。
-                    setting("i短剧 · 片源与订阅") { openIduanjuAt("sources", null) }
-                    setting("i短剧 · 设置与同步") { openIduanjuAt("settings", null) }
-                    // 模块随宿主内置，无独立安装/更新入口；这里只展示版本与内置状态。
-                    val statusView = text("", 13f, muted).apply {
-                        setPadding(dp(4), dp(2), dp(4), dp(4))
-                    }
-                    setting("安装与更新  ·  状态") {
-                        tvTools.info(
-                            "安装与更新",
-                            "应用版本：${BuildConfig.VERSION_NAME}\n" +
-                                EmbeddedApp.ALL.joinToString("\n") { "${it.label}：已内置（随宿主更新）" } +
-                                "\n\n模块无独立安装/更新入口，跟随红果TV在线升级。",
-                            null,
-                        )
-                    }
-                    fun paintDevStatus() {
-                        statusView.text = EmbeddedApp.ALL.joinToString("　") { "${it.label}：已内置" }
-                    }
-                    lateinit var pinRow: TextView
-                    pinRow = setting(if (GuomuAccess.hasPin(this)) "修改开发者模式密码" else "设置开发者模式密码") {
-                        fun created() {
-                            pinRow.text = "修改开发者模式密码"
-                            tvTools.info("开发者模式密码", "密码已更新，下次进入开发者模式使用新密码。", pinRow)
+                        setting("安装与更新  ·  状态") {
+                            tvTools.info(
+                                "安装与更新",
+                                "应用版本：${BuildConfig.VERSION_NAME}\n" +
+                                    EmbeddedApp.ALL.joinToString("\n") { "${it.label}：已内置（随宿主更新）" } +
+                                    "\n\n模块无独立安装/更新入口，跟随红果TV在线升级。",
+                                null,
+                            )
                         }
-                        if (GuomuAccess.hasPin(this)) {
-                            askGuomuPin("验证原密码", "修改密码前，请输入当前的 4 位密码", onOk = {
-                                createGuomuPin("设置新密码", "请输入新的 4 位数字密码", onCreated = { created() })
-                            })
-                        } else {
-                            createGuomuPin("设置开发者模式密码", "请设置 4 位数字密码", onCreated = { created() })
+                        fun paintDevStatus() {
+                            statusView.text = EmbeddedApp.ALL.joinToString("　") { "${it.label}：已内置" }
                         }
+                        lateinit var pinRow: TextView
+                        pinRow = setting(if (GuomuAccess.hasPin(this)) "修改开发者模式密码" else "设置开发者模式密码") {
+                            fun created() {
+                                pinRow.text = "修改开发者模式密码"
+                                tvTools.info("开发者模式密码", "密码已更新，下次进入开发者模式使用新密码。", pinRow)
+                            }
+                            if (GuomuAccess.hasPin(this)) {
+                                askGuomuPin("验证原密码", "修改密码前，请输入当前的 4 位密码", onOk = {
+                                    createGuomuPin("设置新密码", "请输入新的 4 位数字密码", onCreated = { created() })
+                                })
+                            } else {
+                                createGuomuPin("设置开发者模式密码", "请设置 4 位数字密码", onCreated = { created() })
+                            }
+                        }
+                        paintDevStatus()
+                        guomuStatusPainter = { paintDevStatus() }
+                        content.addView(statusView)
                     }
-                    paintDevStatus()
-                    guomuStatusPainter = { paintDevStatus() }
-                    content.addView(statusView)
                 }
             }
             settingsRows = entries.toList()
@@ -2990,8 +2984,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
             nav.forEach { it.nextFocusDownId = buttons[sidebarIndex].id }
-            // 每次重建都在这里把焦点安顿好：进子页（开发者模式）必须把焦点送进右侧第一行，
-            // 否则焦点留在「关于应用」上，再按一次确定又切回关于面板 = 子页与分类互相顶来顶去。
+            // 每次重建都把焦点安顿好：进开发者模式分类时把焦点送进右侧第一行。
             if (enterRows) {
                 val target = settingsRows.firstOrNull()
                 if (target != null) {
@@ -3012,9 +3005,6 @@ class MainActivity : ComponentActivity() {
         if (row != null) {
             row.requestFocus()
             row.post { if (row.isAttachedToWindow) scroll.requestChildFocus(content, row) }
-        } else if (settingsPanel == 5) {
-            // 开发者模式子页：焦点要落在右侧第一行，不能落回「关于应用」，否则子页会被顶掉。
-            settingsRows.firstOrNull()?.requestFocus()
         } else {
             buttons.getOrNull(settingsGroup)?.requestFocus()
         }
@@ -6121,12 +6111,6 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (screen == "catalog" && tab == 6) {
-            if (settingsPanel == 5 && settingsRows.any { it.hasFocus() }) {
-                // 开发者模式是关于应用的子页，返回键先退回关于应用。
-                settingsRenderer?.invoke(4)
-                settingsSidebar.getOrNull(4)?.requestFocus()
-                return
-            }
             if (settingsRows.any { it.hasFocus() }) { settingsSidebar.getOrNull(settingsGroup)?.requestFocus(); return }
             if (settingsSidebar.any { it.hasFocus() }) { nav[6].requestFocus(); return }
         }
