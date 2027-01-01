@@ -47,10 +47,6 @@ private const val REQ_LOCAL_BACKDROP = 0x5101
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class MainActivity : Activity() {
     private val bg get() = TvStyle.background
-    private var guomuReturnPending = false
-    private var guomuInstallPending = false
-    private var pendingInstallAsset: String? = null
-    private var guomuUpdateChecked = false
     private var guomuStatusPainter: (() -> Unit)? = null
     private var pendingBackdropAnchor: View? = null
     private var ignoreBackUntil = 0L
@@ -637,41 +633,6 @@ class MainActivity : Activity() {
     private fun rounded(color: Int, border: Int = Color.TRANSPARENT) =
         TvStyle.shape(this, color, border)
 
-    /** 用内置安装包装/更新指定内嵌应用，并把结果说人话。 */
-    private fun installEmbedded(anchor: View?, app: EmbeddedApp) {
-        pendingInstallAsset = app.asset
-        when (GuomuInstall.install(this, app.asset)) {
-            GuomuInstall.Action.OPENED_INSTALLER -> {
-                // 装完回来还要刷新一下设置页上的状态。
-                guomuInstallPending = false
-                pendingInstallAsset = null
-                tvTools.info(
-                    "安装${app.label}",
-                    "已打开系统安装器，按提示完成安装。装好后返回红果TV，在开发者模式里点「${app.label}」即可进入。",
-                    anchor,
-                )
-            }
-            GuomuInstall.Action.NEED_PERMISSION -> {
-                guomuInstallPending = true
-                tvTools.info(
-                    "安装${app.label}",
-                    "请先在打开的设置页允许「红果TV」安装应用，然后按返回键回到这里，会自动继续安装。",
-                    anchor,
-                )
-            }
-            GuomuInstall.Action.MISSING_ASSET -> tvTools.info(
-                "安装${app.label}",
-                "这个安装包里没有找到内置的${app.label}安装包，请换最新的红果TV安装包。",
-                anchor,
-            )
-            GuomuInstall.Action.FAILED -> tvTools.info(
-                "安装${app.label}",
-                "无法打开系统安装器。请确认系统允许安装未知来源应用，再试一次。",
-                anchor,
-            )
-        }
-    }
-
     /** 侧栏「开发者模式」：弹出果幕 / i短剧选择框。 */
     private fun showDeveloperChooser(anchor: View?) {
         if (!GuomuAccess.isEnabled(this)) {
@@ -725,25 +686,6 @@ class MainActivity : Activity() {
         } catch (error: Exception) {
             tvTools.info(app.label, "暂时无法打开果幕，请稍后重试。", anchor)
         }
-    }
-
-    /**
-     * 宿主自己在线更新时，系统只替换红果这个包；果幕是内置在 assets 里的，
-     * 不会跟着变。所以每次启动比一次版本号：内置的比已装的新，就弹一次提示，
-     * 用户点一下直接拉系统安装器。同一个内置版本只提醒一次。
-     */
-    private fun promptGuomuUpdateIfNeeded() {
-        if (!GuomuAccess.isEnabled(this)) return
-        if (!GuomuAccess.isInstalled(this, EmbeddedApp.GUOMU)) return
-        if (!GuomuAccess.needsInstall(this, EmbeddedApp.GUOMU)) return
-        val bundled = GuomuInstall.bundledVersionCode(this, EmbeddedApp.GUOMU.asset) ?: return
-        if (GuomuAccess.promptedBundledCode(this) == bundled) return
-        GuomuAccess.markPromptedBundledCode(this, bundled)
-        tvTools.confirm(
-            "果幕有新版",
-            "红果TV 已经更新，内置的果幕也换成了新版本。现在一起更新果幕吗？\n\n设置、收藏和观看记录都会保留。",
-            null,
-        ) { installEmbedded(null, EmbeddedApp.GUOMU) }
     }
 
     /** Verifies the stored PIN with the remote keypad before an action. */
@@ -2869,14 +2811,7 @@ class MainActivity : Activity() {
                         setPadding(dp(4), dp(2), dp(4), dp(4))
                     }
                     fun paintDevStatus() {
-                        statusView.text = EmbeddedApp.ALL.joinToString("　") { app ->
-                            val version = GuomuAccess.installedVersionName(this, app)
-                            when {
-                                version == null -> "${app.label}：未安装"
-                                GuomuAccess.needsInstall(this, app) -> "${app.label}：已装 $version（内置有更新版）"
-                                else -> "${app.label}：已装 $version"
-                            }
-                        }
+                        statusView.text = EmbeddedApp.ALL.joinToString("　") { "${it.label}：已内置" }
                     }
                     lateinit var pinRow: TextView
                     pinRow = setting(if (GuomuAccess.hasPin(this)) "修改开发者模式密码" else "设置开发者模式密码") {
@@ -6289,26 +6224,6 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         applyImmersiveMode()
-        if (guomuReturnPending) {
-            guomuReturnPending = false
-            // A hardware back that closes Flutter can deliver its release to
-            // this activity after it resumes. It belongs to 果幕, not exit app.
-            ignoreBackUntil = android.os.SystemClock.uptimeMillis() + 800L
-        }
-        if (guomuInstallPending) {
-            // 从「允许安装未知应用」设置页回来：只要已授权就自动接着装。
-            if (Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()) {
-                guomuInstallPending = false
-                val asset = pendingInstallAsset ?: EmbeddedApp.GUOMU.asset
-                if (GuomuInstall.install(this, asset) == GuomuInstall.Action.NEED_PERMISSION) {
-                    guomuInstallPending = true
-                }
-            }
-        }
-        if (!guomuUpdateChecked) {
-            guomuUpdateChecked = true
-            window.decorView.post { promptGuomuUpdateIfNeeded() }
-        }
         guomuStatusPainter?.invoke()
         phoneConsole.resume()
         foreground = true

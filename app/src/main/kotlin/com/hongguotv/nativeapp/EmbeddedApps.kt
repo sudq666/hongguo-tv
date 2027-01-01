@@ -1,18 +1,15 @@
 package com.hongguotv.nativeapp
 
 /**
- * 开发者模式下并列的两个内嵌应用。
+ * 开发者模式下并列的两个内嵌模块（与宿主同 APK、同进程）。
  *
- * 红果是宿主，两个内嵌包都随红果一起下发：安装包放在 assets 下，
- * 第一次用到时才解到缓存目录交给系统安装器，装好后由宿主用显式组件唤起。
+ * 果幕是 Flutter module，i短剧是 Compose module；都由宿主显式组件/内嵌承载页拉起，
+ * 不再有独立安装包，也不申请桌面图标。
  */
 internal data class EmbeddedApp(
     val key: String,
     val label: String,
-    val packageName: String,
-    /** assets 下的安装包文件名。 */
-    val asset: String,
-    /** 显式组件入口；为空时回退到系统 launcher 意图。 */
+    /** 内嵌入口类名：果幕为宿主 GuomuFlutterActivity，短剧为模块 TvActivity。 */
     val activity: String?,
 ) {
     companion object {
@@ -20,17 +17,13 @@ internal data class EmbeddedApp(
         val GUOMU = EmbeddedApp(
             key = "guomu",
             label = "果幕",
-            packageName = "com.guomu.huangguo",
-            asset = "guomu.apk",
-            activity = "com.guomu.huangguo.MainActivity",
+            activity = "com.hongguotv.nativeapp.GuomuFlutterActivity",
         )
 
-        /** i短剧（video-diy，电视入口 TvActivity）。 */
+        /** i短剧（Compose TV 入口 TvActivity）。 */
         val IDUANJU = EmbeddedApp(
             key = "iduanju",
             label = "i短剧",
-            packageName = "app.iduanju",
-            asset = "iduanju.apk",
             activity = "app.iduanju.ui.tv.TvActivity",
         )
 

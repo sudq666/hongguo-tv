@@ -2,14 +2,9 @@ package com.hongguotv.nativeapp
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
-import android.os.Build
-import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -22,15 +17,12 @@ import java.security.MessageDigest
  * 开发者模式本地门禁：一个密码解锁本次会话，里面并列果幕、i短剧两个内嵌应用。
  *
  * 解锁状态只留在内存里：退出红果后默认关闭，重新打开需要再到「关于应用」输密码。
- * 密码摘要持久化，可按现有流程修改；内嵌包的安装/启动由 [GuomuInstall] 与
- * [EmbeddedApp] 描述共同决定。
+ * 密码摘要持久化，可按现有流程修改；果幕/i短剧作为同 APK 模块承载，不再有独立安装包。
  */
 internal object GuomuAccess {
     private const val PREFS = "guomu_tv_settings"
     private const val KEY_PIN = "guomu_pin_digest"
-    private const val KEY_PROMPTED_CODE = "guomu_prompted_bundled_code"
     private const val SALT = "guomu-tv:pin:v2:"
-    private const val TAG = "GuomuAccess"
 
     /** 出厂初始密码；首次解锁即用它，改密后只存新密码摘要。 */
     private const val DEFAULT_PIN = "9527"
@@ -76,83 +68,6 @@ internal object GuomuAccess {
     }
 
     fun isValidPin(pin: String): Boolean = pin.length == PIN_LENGTH && pin.all { it in '0'..'9' }
-
-    /**
-     * 内嵌包没有桌面图标，宿主 targetSdk 已进入包可见性时代，所以一律用
-     * getPackageInfo 判断是否安装（清单 <queries> 已声明对应包名）。
-     */
-    fun installedVersionName(context: Context, app: EmbeddedApp): String? = runCatching {
-        if (Build.VERSION.SDK_INT >= 33) {
-            context.packageManager.getPackageInfo(
-                app.packageName,
-                PackageManager.PackageInfoFlags.of(0),
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageInfo(app.packageName, 0)
-        }.versionName
-    }.getOrNull()
-
-    fun isInstalled(context: Context, app: EmbeddedApp): Boolean =
-        installedVersionName(context, app) != null
-
-    /** 已装内嵌包的 versionCode，用于和宿主内置的那份比较、判断是否需要更新。 */
-    fun installedVersionCode(context: Context, app: EmbeddedApp): Long? = runCatching {
-        val info = if (Build.VERSION.SDK_INT >= 33) {
-            context.packageManager.getPackageInfo(app.packageName, PackageManager.PackageInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageInfo(app.packageName, 0)
-        }
-        @Suppress("DEPRECATION")
-        info.versionCode.toLong()
-    }.getOrNull()
-
-    /** 内置包比已装的更新（或尚未安装）时为 true。 */
-    fun needsInstall(context: Context, app: EmbeddedApp): Boolean {
-        val bundled = GuomuInstall.bundledVersionCode(context, app.asset) ?: return false
-        val installed = installedVersionCode(context, app) ?: return true
-        return bundled > installed
-    }
-
-    /**
-     * 宿主在线更新后，内置的内嵌包也跟着换了新版本，但系统只装宿主、不会动它。
-     * 这里记住"已经就某个内置版本提醒过"，同一个内置版本不再重复打扰。
-     */
-    fun promptedBundledCode(context: Context): Long =
-        prefs(context).getLong(KEY_PROMPTED_CODE, -1L)
-
-    fun markPromptedBundledCode(context: Context, code: Long) {
-        prefs(context).edit().putLong(KEY_PROMPTED_CODE, code).commit()
-    }
-
-    enum class Launch { LAUNCHED, DISABLED, NOT_INSTALLED, FAILED }
-
-    /** Enabled state is re-checked here, not only when the rail was drawn. */
-    fun open(context: Context, app: EmbeddedApp): Launch {
-        if (!isEnabled(context)) return Launch.DISABLED
-        if (!isInstalled(context, app)) return Launch.NOT_INSTALLED
-        val manager = context.packageManager
-        // 优先走内置指定的显式组件（确保 i短剧 落到 TV 入口 TvActivity，而不是手机 MainActivity）；
-        // 显式组件失败时再回退系统 launcher 意图。
-        val explicit = app.activity?.let {
-            Intent().setComponent(ComponentName(app.packageName, it))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        val candidates = listOfNotNull(
-            explicit,
-            manager.getLaunchIntentForPackage(app.packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-        for (intent in candidates) {
-            try {
-                context.startActivity(intent)
-                return Launch.LAUNCHED
-            } catch (error: Exception) {
-                Log.w(TAG, "${app.label} 启动失败（${intent.component}）", error)
-            }
-        }
-        return Launch.FAILED
-    }
 
     private fun digest(pin: String): ByteArray =
         MessageDigest.getInstance("SHA-256").digest((SALT + pin).toByteArray(Charsets.UTF_8))
