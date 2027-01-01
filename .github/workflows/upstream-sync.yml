@@ -35,7 +35,21 @@ jobs:
           STATE=.ci/upstream-state.json
           [ -f "$STATE" ] || echo '{"upstreams":{}}' > "$STATE"
           python3 - <<'PY' > report.md
-          import json, os, subprocess, urllib.request
+          import json, os, urllib.request
+
+          # runner 出口 IP 未认证时很容易撞上 GitHub API 的 60 次/小时限流（实测第一次跑就被 403 打断），
+          # 所以这里统一带 GITHUB_TOKEN，额度按仓库计，同步任务不会再被限流打死。
+          base_headers = {
+              "User-Agent": "hongguo-tv-ci",
+              "Accept": "application/vnd.github+json",
+          }
+          token = os.environ.get("GH_TOKEN", "")
+          if token:
+              base_headers["Authorization"] = f"Bearer {token}"
+
+          def gh(url):
+              req = urllib.request.Request(url, headers=base_headers)
+              return json.load(urllib.request.urlopen(req, timeout=30))
 
           state = json.load(open(".ci/upstream-state.json"))
           ups = state.setdefault("upstreams", {})
@@ -43,8 +57,7 @@ jobs:
           for name, info in ups.items():
               repo, short = info["repo"], info.get("sha", "")
               api = f"https://api.github.com/repos/{repo}/commits?per_page=1"
-              req = urllib.request.Request(api, headers={"User-Agent": "hongguo-tv-ci"})
-              latest = json.load(urllib.request.urlopen(req, timeout=30))[0]
+              latest = gh(api)[0]
               sha = latest["sha"]
               if sha == short and not os.environ.get("FORCE"):
                   lines.append(f"- {name}（{repo}）：无变化 `{sha[:7]}`")
@@ -55,8 +68,7 @@ jobs:
               commits = []
               if cmp:
                   try:
-                      r = urllib.request.Request(cmp, headers={"User-Agent": "hongguo-tv-ci"})
-                      data = json.load(urllib.request.urlopen(r, timeout=30))
+                      data = gh(cmp)
                       commits = [f"  - `{c['sha'][:7]}` {c['commit']['message'].splitlines()[0]}"
                                  for c in data.get("commits", [])[:20]]
                   except Exception as e:  # noqa: BLE001
