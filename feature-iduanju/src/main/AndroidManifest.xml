@@ -1,2 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="app.iduanju" >
+
+    <uses-sdk android:minSdkVersion="24" />
+
+    <application>
+        <!-- 内嵌宿主：由红果开发者模式显式组件拉起，不对外导出、不进桌面。 -->
+        <activity
+            android:name="app.iduanju.ui.tv.TvActivity"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode"
+            android:launchMode="singleTop"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+    </application>
+</manifest>

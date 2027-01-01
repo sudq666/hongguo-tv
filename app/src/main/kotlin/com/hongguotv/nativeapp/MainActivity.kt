@@ -6,6 +6,7 @@ package com.hongguotv.nativeapp
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Color
@@ -30,6 +31,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.ui.PlayerView
 import com.hongguotv.core.*
+import app.iduanju.IdjApp
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import org.json.JSONObject
@@ -687,33 +689,41 @@ class MainActivity : Activity() {
         )
     }
 
-    /** 打开选中的内嵌应用；未安装则拉起内置安装包。 */
+    /** 打开选中的内嵌应用：同 APK 内模块承载，不再拉起独立伴随包。 */
     private fun openEmbeddedApp(app: EmbeddedApp, anchor: View?) {
         if (!GuomuAccess.isEnabled(this)) {
             catalogShell = null
             showCatalog(load = false)
             return
         }
-        guomuReturnPending = true
-        when (GuomuAccess.open(this, app)) {
-            GuomuAccess.Launch.NOT_INSTALLED -> {
-                guomuReturnPending = false
-                tvTools.confirm(
-                    "安装${app.label}",
-                    "${app.label}还没装。安装包已经内置在红果TV里，装一次以后就能直接从这里进入。现在安装吗？",
-                    anchor,
-                ) { installEmbedded(anchor, app) }
-            }
-            GuomuAccess.Launch.FAILED -> {
-                guomuReturnPending = false
-                tvTools.info(app.label, "暂时无法打开${app.label}，请稍后重试。", anchor)
-            }
-            GuomuAccess.Launch.DISABLED -> {
-                guomuReturnPending = false
-                catalogShell = null
-                showCatalog(load = false)
-            }
-            GuomuAccess.Launch.LAUNCHED -> Unit
+        when (app.key) {
+            "iduanju" -> openIduanju(app, anchor)
+            "guomu" -> openGuomu(app, anchor)
+            else -> tvTools.info(app.label, "暂未开放。", anchor)
+        }
+    }
+
+    /** i短剧：Compose 模块内嵌 Activity，显式组件拉起。 */
+    private fun openIduanju(app: EmbeddedApp, anchor: View?) {
+        runCatching { IdjApp.init(this) }
+        val activity = app.activity ?: run {
+            tvTools.info("i短剧", "暂时无法打开 i短剧，请稍后重试。", anchor)
+            return
+        }
+        val intent = Intent().setClassName(packageName, activity)
+        try {
+            startActivity(intent)
+        } catch (error: Exception) {
+            tvTools.info("i短剧", "暂时无法打开 i短剧，请稍后重试。", anchor)
+        }
+    }
+
+    /** 果幕：Flutter module 内嵌承载页。 */
+    private fun openGuomu(app: EmbeddedApp, anchor: View?) {
+        try {
+            startActivity(Intent(this, GuomuFlutterActivity::class.java))
+        } catch (error: Exception) {
+            tvTools.info(app.label, "暂时无法打开果幕，请稍后重试。", anchor)
         }
     }
 
@@ -876,6 +886,7 @@ class MainActivity : Activity() {
             restoreAppearanceFocus = true
         }
         TvStyle.load(this)
+        runCatching { IdjApp.init(this) }
         ContentRepository.deviceStore = PreferencesPlayerDeviceStore(
             getSharedPreferences("native-player-device", MODE_PRIVATE)
         )
