@@ -66,7 +66,7 @@ fun TvNavHost(nav: NavHostController, modifier: Modifier = Modifier) {
         composable(TvRoutes.HISTORY) { TvHistoryScreen() }
         composable(TvRoutes.FAVORITES) { TvFavoritesScreen() }
         composable(TvRoutes.SOURCES) { TvSourcesScreen() }
-        composable(TvRoutes.DEVELOPER) { app.iduanju.ui.tv.mine.TvDeveloperScreen() }
+        composable(TvRoutes.SETTINGS) { app.iduanju.ui.tv.mine.TvIdjSettingsScreen() }
         composable(TvRoutes.COLLECTION, arguments = listOf(navArgument("title") { type = NavType.StringType }, navArgument("ids") { type = NavType.StringType })) { entry ->
             val args = requireNotNull(entry.arguments)
             val ids = args.getString("ids").orEmpty().split(',').filter { it.isNotBlank() }

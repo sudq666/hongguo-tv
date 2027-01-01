@@ -48,7 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 
 private const val ASIDE_WIDTH_DP = 240
 private const val VERSION_PREFIX = "v"
-private val KIND_ORDER = listOf("短剧", "长视频", "直播", "小说", "漫画", "音乐")
+private val KIND_ORDER = listOf("短剧", "长视频", "直播")
 
 private val KIND_ICONS = mapOf("短剧" to TvIcon.Bolt, "长视频" to TvIcon.Movie, "直播" to TvIcon.LiveTv, "video" to TvIcon.Movie, "shortdrama" to TvIcon.Bolt, "live" to TvIcon.LiveTv, "novel" to TvIcon.File, "comic" to TvIcon.File, "music" to TvIcon.Play)
 

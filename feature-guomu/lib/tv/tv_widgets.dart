@@ -4,14 +4,17 @@ import 'package:flutter/services.dart';
 import '../hg/models/hg_models.dart';
 import '../hg/widgets/secure_cover.dart';
 
-const Color kTvBg = Color(0xFF090A0D);
-const Color kTvSurface = Color(0xFF15171D);
-const Color kTvSurfaceHigh = Color(0xFF20232C);
-const Color kTvOrange = Color(0xFFFF653D);
-const Color kTvOrangeSoft = Color(0xFFFFB39F);
-const Color kTvText = Color(0xFFF7F4F0);
-const Color kTvMuted = Color(0xFF9C9CA8);
-const Color kTvLine = Color(0xFF2B2D38);
+/// 果幕 TV 外观令牌：直接对齐红果宿主（StarScout tv.css）的一套值，
+/// 三套界面内嵌进同一个红果后必须像同一个应用：底色 #070B16、面板白 5.5%~10%、
+/// 字 #EEF3FF / #94A3C4、主题色青 #5EEAD4 → 靛 #7C8CFF。
+const Color kTvBg = Color(0xFF070B16);
+const Color kTvSurface = Color(0xFF121826);
+const Color kTvSurfaceHigh = Color(0xFF1C2131);
+const Color kTvOrange = Color(0xFF5EEAD4);
+const Color kTvOrangeSoft = Color(0xFF7C8CFF);
+const Color kTvText = Color(0xFFEEF3FF);
+const Color kTvMuted = Color(0xFF94A3C4);
+const Color kTvLine = Color(0xFF232A3A);
 
 /// A remote-friendly press target. It owns focus, shows a strong focus state,
 /// and activates on OK / Enter / Space / gamepad A.
@@ -96,7 +99,7 @@ class TvBrand extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFFFF8A57), kTvOrange],
+              colors: [kTvOrange, kTvOrangeSoft],
             ),
             boxShadow: [
               BoxShadow(
@@ -108,7 +111,8 @@ class TvBrand extends StatelessWidget {
           ),
           child: Icon(
             Icons.play_arrow_rounded,
-            color: Colors.white,
+            // 主题色实底配深墨字（与红果焦点态一套规则）。
+            color: const Color(0xFF04121A),
             size: compact ? 22 : 26,
           ),
         ),

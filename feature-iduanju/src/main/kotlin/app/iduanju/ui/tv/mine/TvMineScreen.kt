@@ -76,42 +76,74 @@ private val ObsidianCardBg = Color(0xFF14151B)
 private val ObsidianCardBorder = Color.White.copy(alpha = 0.09f)
 
 /**
- * 「我的 / 设置工作台」（对齐 PC 端 PluginsScreen 三段式工作台）：
- * 顶部分段胶囊：片库与账号 | 插件与订阅 | 设置与同步，一屏直达、层次清爽。
+ * 「我的」= 片库（继续观看 / 收藏）。
+ *
+ * 插件与订阅、设置与同步不再作为 i短剧 自己的栏目：按项目约定全部收口到
+ * 红果TV「设置 → 开发者模式」内的入口，i短剧 内不再保留独立的设置页与密码门禁。
  */
 @Composable
 fun TvMineScreen() {
     val navigate = LocalTvNavigate.current
     val toast = LocalTvToast.current
     val scope = rememberCoroutineScope()
-    val idj = IdjApp.instance
-    var subTab by rememberSaveable { mutableIntStateOf(0) } // 0: 片库与账号, 1: 插件与订阅, 2: 设置与同步
 
-    TvPage(routeKey = TvRoutes.MINE, initialFocus = { "mine:subtab:$subTab" }) { memory ->
+    TvPage(routeKey = TvRoutes.MINE, initialFocus = { "mine:library" }) { memory ->
         val continueScroll = app.iduanju.ui.tv.focus.TvMemory.stateOf(memory, "shelf-scroll:continue") { androidx.compose.foundation.ScrollState(0) }
         val favoritesScroll = app.iduanju.ui.tv.focus.TvMemory.stateOf(memory, "shelf-scroll:favorites") { androidx.compose.foundation.ScrollState(0) }
         val actions = mineActions(navigate, scope, toast)
 
         TvPageShell {
-            // PC 端同款顶部工作台通栏：分段胶囊 + 右侧状态统计胶囊
-            MineWorkbenchHeader(
-                subTab = subTab,
-                pluginCount = idj.plugins.plugins.count { idj.settings.adultVisible || !it.adult },
-                onSelect = { subTab = it },
-            )
-
+            MineHeader()
             Spacer(Modifier.height(TvDimens.spaceLg))
+            LibraryOverviewTab(
+                continueScroll = continueScroll,
+                favoritesScroll = favoritesScroll,
+                actions = actions,
+                onPlay = { navigate(app.iduanju.ui.Routes.resume(it)) },
+            )
+            Spacer(Modifier.height(TvDimens.spaceLg))
+            Text(
+                "片源与订阅、播放设置请在 红果TV → 设置 → 开发者模式 中打开。",
+                color = IdjThemeColors.secondary,
+                fontSize = TvDimens.textSmall,
+            )
+        }
+    }
+}
 
-            when (subTab) {
-                0 -> LibraryOverviewTab(
-                    continueScroll = continueScroll,
-                    favoritesScroll = favoritesScroll,
-                    actions = actions,
-                    onPlay = { navigate(app.iduanju.ui.Routes.resume(it)) },
-                )
-                1 -> PluginsSummaryTab(actions = actions)
-                else -> SettingsSyncTab(actions = actions)
-            }
+/** 「我的」页头：品牌标识 + 片库统计（原三段式胶囊的替代版）。 */
+@Composable
+private fun MineHeader() {
+    val c = IdjThemeColors
+    val lib = IdjApp.instance.library
+    val plugins = IdjApp.instance.plugins.plugins
+    val enabled = plugins.count { it.enabled && app.iduanju.plugin.PluginStore.isPlayableVideoType(it.type) }
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TvDimens.spaceMd),
+    ) {
+        Box(
+            Modifier
+                .size(28.dp)
+                .background(Brush.horizontalGradient(listOf(c.accent, Color(0xFFA8DF28))), RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("i", color = c.onAccent, fontSize = TvDimens.textBody, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic)
+        }
+        Text("片库", color = c.text, fontSize = TvDimens.textBody, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.weight(1f))
+        Row(
+            Modifier
+                .background(ObsidianCardBg, RoundedCornerShape(999.dp))
+                .border(1.dp, ObsidianCardBorder, RoundedCornerShape(999.dp))
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CompactStat(lib.history.size.toString(), "历史")
+            CompactStat(lib.favorites.size.toString(), "收藏")
+            CompactStat("$enabled/${plugins.size}", "片源")
         }
     }
 }
@@ -215,18 +247,29 @@ private fun PluginsSummaryTab(actions: MineActions) {
             subtitle = "按分类批量开关片源、手机扫码推送订阅网址、一键安装更新",
             trailing = { CountTrailing(visiblePlugins.size, suffix = " 个片源") },
         )
-        TvListRow(
-            key = "mine:plugins:developer",
-            title = "开发者模式",
-            onClick = { navigate(TvRoutes.DEVELOPER) },
-            icon = TvIcon.Key,
-            subtitle = if (app.settings.hasDevPin) "已上锁 · 进入需输入 4 位密码" else "首次进入需设置 4 位密码",
-            trailing = { TextTrailing("需密码") },
-        )
     }
 }
 
-/** Tab 2：设置与同步（对齐 PC 端「设置与同步」双栏卡片工作台） */
+/**
+ * i短剧「设置与同步」独立页：由红果TV → 设置 → 开发者模式 内的入口直达，
+ * 不再挂在 i短剧 自己的「我的」下面，也不再有独立密码门禁。
+ */
+@Composable
+fun TvIdjSettingsScreen() {
+    val navigate = LocalTvNavigate.current
+    val toast = LocalTvToast.current
+    val scope = rememberCoroutineScope()
+    val actions = mineActions(navigate, scope, toast)
+    TvPage(routeKey = TvRoutes.SETTINGS, initialFocus = { "settings:first" }) {
+        TvPageShell {
+            Text("i短剧 · 设置与同步", color = IdjThemeColors.text, fontSize = TvDimens.textBody, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(TvDimens.spaceLg))
+            SettingsSyncTab(actions = actions)
+        }
+    }
+}
+
+/** 设置与同步（对齐 PC 端「设置与同步」双栏卡片工作台）：只由红果开发者模式入口直达。 */
 @Composable
 private fun SettingsSyncTab(actions: MineActions) {
     val ctx = LocalContext.current
@@ -421,11 +464,18 @@ private fun UpdateInterfaceCard(actions: MineActions) {
     Column {
         TvGroupHeader("版本")
         TvListGroup(Modifier.fillMaxWidth()) {
-            // 内嵌进红果TV 后由宿主统一发版升级，这里不再单独检测/下载 i短剧 安装包。
-            TvListRow("mine:row:version", "当前版本", {}, icon = TvIcon.Refresh, subtitle = "随红果TV 统一更新", trailing = { TextTrailing(BuildConfig.VERSION_NAME) })
+            // 内嵌进红果TV 后由宿主统一发版升级，这里不再单独检测/下载 i短剧 安装包；
+            // 版本号也取宿主整包的，和「关于应用」里看到的一致。
+            TvListRow("mine:row:version", "当前版本", {}, icon = TvIcon.Refresh, subtitle = "随红果TV 统一更新", trailing = { TextTrailing(hostVersionName()) })
         }
     }
 }
+
+/** 宿主整包版本号（读不到时退回模块自身版本）。 */
+private fun hostVersionName(): String = runCatching {
+    val context = IdjApp.instance.app
+    context.packageManager.getPackageInfo(context.packageName, 0)?.versionName
+}.getOrNull()?.takeIf { it.isNotBlank() } ?: BuildConfig.VERSION_NAME
 
 @Composable
 private fun ContinueShelf(scroll: androidx.compose.foundation.ScrollState, onAll: () -> Unit, onPlay: (WatchProgress) -> Unit) {

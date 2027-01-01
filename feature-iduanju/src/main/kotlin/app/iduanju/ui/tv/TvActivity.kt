@@ -8,39 +8,34 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import app.iduanju.IdjApp
+import app.iduanju.ui.theme.IdjHostTheme
 import app.iduanju.ui.theme.IdjTheme
 import app.iduanju.ui.theme.IdjThemeColors
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-
-private const val AUTO_SYNC_START_DELAY_MS = 2_200L
 
 /**
- * 电视端入口（Android TV 桌面的 Leanback 入口）：横屏全屏、常亮，固定深色主题。
- * 自动多端同步：启动时与切到后台时各触发一次（需在 WebDAV 页开启）。
+ * 电视端独立入口（Android TV 桌面 Leanback / 旧版外链兜底）：横屏全屏、常亮。
+ *
+ * 红果TV 开发者模式现在走同窗口内嵌（[TvModule.createView]），这里只负责被系统直接拉起的情况；
+ * 两条路径共用同一套模块内容与返回桥，行为一致。
  */
-class TvActivity : ComponentActivity() {
-    internal var onBackKey: ((androidx.compose.ui.input.key.KeyEvent) -> Unit)? = null
+class TvActivity : ComponentActivity(), TvSurfaceHost {
+
+    /** 红果开发者模式直达的起始路由（片源/设置）；空表示正常首页。 */
+    private val startRoute: String? by lazy { intent?.getStringExtra(EXTRA_START) }
+
+    override fun leaveModule() = finish()
+
+    // 独立页面保留「再按一次返回」防误触；内嵌到红果时使用宿主的实现。
+    override val doubleBackToLeave: Boolean get() = true
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val handleBackKey = onBackKey
-        if (handleBackKey == null) return super.dispatchKeyEvent(event)
-        if (event.keyCode != KeyEvent.KEYCODE_BACK && event.keyCode != KeyEvent.KEYCODE_ESCAPE) {
-            return super.dispatchKeyEvent(event)
+        if (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_ESCAPE) {
+            // 完整消费返回按键序列，避免松键后又触发系统返回；未挂载分发器时交回系统。
+            if (!TvBackBridge.dispatch(event)) return super.dispatchKeyEvent(event)
+            return true
         }
-        // 完整消费返回按键序列，避免松键后又触发系统返回。
-        handleBackKey(androidx.compose.ui.input.key.KeyEvent(event))
-        return true
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,38 +44,18 @@ class TvActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         TvDebugBridge.install()
         setContent {
-            IdjTheme(dark = true) {
-                Surface(Modifier.fillMaxSize(), color = IdjThemeColors.bg) { TvRoot() }
+            IdjTheme(dark = IdjHostTheme.isDark(this)) {
+                Surface(Modifier.fillMaxSize(), color = IdjThemeColors.bg) {
+                    TvModuleSurface(this, startRoute)
+                }
             }
         }
     }
-}
 
-@Composable
-private fun TvRoot() {
-    val activity = LocalContext.current as? TvActivity ?: return
-    TvAutoRefreshSubscriptions()
-    TvApp(activity)
-}
-
-/** 启动后延迟刷新一次订阅；回到前台时再次刷新。 */
-@Composable
-private fun TvAutoRefreshSubscriptions() {
-    val owner = LocalLifecycleOwner.current
-    val plugins = IdjApp.instance.plugins
-    LaunchedEffect(plugins) {
-        delay(AUTO_SYNC_START_DELAY_MS)
-        plugins.autoRefreshSubscriptionsIfNeeded()
-    }
-    DisposableEffect(owner, plugins) {
-        var sawFirstStart = false
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) {
-                if (sawFirstStart) plugins.autoRefreshSubscriptionsIfNeeded()
-                sawFirstStart = true
-            }
-        }
-        owner.lifecycle.addObserver(observer)
-        onDispose { owner.lifecycle.removeObserver(observer) }
+    companion object {
+        /** 宿主拉起 i短剧 时用来直达某个二级页：sources / settings。 */
+        const val EXTRA_START = "iduanju.start"
+        const val START_SOURCES = TvModule.START_SOURCES
+        const val START_SETTINGS = TvModule.START_SETTINGS
     }
 }

@@ -1,6 +1,5 @@
 package app.iduanju.ui.tv
 
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -17,7 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import app.iduanju.ui.theme.IdjThemeColors
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -46,17 +45,19 @@ private const val EXIT_CONFIRM_WINDOW_MS = 2_000L
 private const val EXIT_HINT = "再按一次返回键退出"
 
 /**
- * 电视端根组合：侧栏 + 独立 NavHost + 弹层宿主 + 轻提示；根节点的预览按键按原型 app.js 的顺序分发。
+ * 电视端根组合：独立 NavHost + 弹层宿主 + 轻提示；根节点的预览按键按原型 app.js 的顺序分发。
+ *
+ * host 是宿主（红果TV）侧的能力出口：独立 TvActivity 时退出即结束页面，内嵌时退回到开发者模式面板。
  */
 @Composable
-fun TvApp(activity: TvActivity) {
+fun TvApp(host: TvSurfaceHost, startRoute: String? = null) {
     val registry = remember { TvFocusRegistry() }
     val hooks = remember { TvKeyHooks() }
     val overlays = remember { TvOverlayHost(registry) }
     val toast = remember { TvToast() }
     val nav = rememberNavController()
     val tab = rememberTabState(nav)
-    val exit = remember { TvExitGuard(activity, toast) }
+    val exit = remember { TvExitGuard(host, toast) }
     val dispatcher = remember(registry, hooks, overlays) { TvKeyDispatcher(registry, hooks, { overlays.top?.onKey }) { TvFocusEngine.focusContent(registry) } }
     val back: () -> Unit = {
         // 域名授权确认框优先接管返回键：返回即拒绝，解除阻塞等待。
@@ -78,8 +79,23 @@ fun TvApp(activity: TvActivity) {
             else -> backAtTabRoot(registry, nav, tab.current, exit)
         }
     }
-    SideEffect { activity.onBackKey = { dispatcher.preview(it, back) } }
-    DisposableEffect(activity) { onDispose { activity.onBackKey = null } }
+    // 返回键统一走模块自己的分发器：独立页面由 TvActivity 转交，内嵌时由宿主 dispatchKeyEvent 转交。
+    SideEffect {
+        TvBackBridge.install { native ->
+            dispatcher.preview(androidx.compose.ui.input.key.KeyEvent(native)) { back() }
+            true
+        }
+    }
+    DisposableEffect(Unit) { onDispose { TvBackBridge.clear() } }
+    // 由红果开发者模式直达片源 / 设置：只在首次组合时压栈一次。
+    LaunchedEffect(Unit) {
+        val target = when (startRoute) {
+            TvModule.START_SOURCES -> TvRoutes.SOURCES
+            TvModule.START_SETTINGS -> TvRoutes.SETTINGS
+            else -> null
+        }
+        if (target != null && nav.currentDestination?.route != target) nav.navigate(target)
+    }
     LaunchedEffect(tab.route) { exit.reset() }
     // 内嵌进红果TV 后不再自带联网自更新：升级统一由宿主发行线（新仓 Release）负责。
     // 域名授权确认框走主树 TvOverlayHost 弹层，按钮纳入 TV 焦点体系（可聚焦、有高亮环），不再用独立 Dialog。
@@ -150,12 +166,12 @@ private fun TvAppShell(m: TvAppModel) {
 
 @Composable
 private fun TvAppBody(m: TvAppModel) {
-    Box(Modifier.fillMaxSize().background(Color(0xFF0A0A0C))) {
+    Box(Modifier.fillMaxSize().background(IdjThemeColors.bg)) {
         TvNavHost(m.nav, Modifier.fillMaxSize())
     }
 }
 
-/** Tab 根页面的返回：不在首页 → 回首页；已在首页 → 再按一次退出（影视仓布局无侧栏）。 */
+/** Tab 根页面的返回：不在首页 → 回首页；已在首页 → 再按一次退出（退出动作交给宿主）。 */
 private fun backAtTabRoot(registry: TvFocusRegistry, nav: NavHostController, currentTab: String, exit: TvExitGuard) {
     if (currentTab != TvRoutes.HOME) {
         switchTab(nav, registry, TvRoutes.HOME)
@@ -177,16 +193,22 @@ private fun switchTab(nav: NavHostController, registry: TvFocusRegistry, route: 
     }
 }
 
-/** 「再按一次返回键退出」：2 秒内再按一次才退出应用（开发说明 §8 第 5 条）。 */
-class TvExitGuard(private val activity: ComponentActivity, private val toast: TvToast) {
+/** 「再按一次返回键退出」：2 秒内再按一次才退出（内嵌时是退回开发者模式面板）。 */
+class TvExitGuard(private val host: TvSurfaceHost, private val toast: TvToast) {
     private var armedAt = 0L
 
     fun reset() { armedAt = 0L }
 
     fun pressAgain() {
+        if (!host.doubleBackToLeave) {
+            armedAt = 0L
+            host.leaveModule()
+            return
+        }
         val now = System.currentTimeMillis()
         if (now - armedAt < EXIT_CONFIRM_WINDOW_MS) {
-            activity.finish()
+            armedAt = 0L
+            host.leaveModule()
             return
         }
         armedAt = now

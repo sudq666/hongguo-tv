@@ -205,7 +205,6 @@ private fun HomeToolbar(context: TvHomeContext, state: TvHomeState) {
         ToolItem("home:tool:discover", "找剧", TvIcon.Grid) { navigate(TvRoutes.DISCOVER) }
         ToolItem("home:tool:fav", "收藏", TvIcon.Heart) { navigate(TvRoutes.FAVORITES) }
         ToolItem("home:tool:line", "线路", TvIcon.Dns, openLines)
-        ToolItem("home:tool:config", "配置", TvIcon.Filter) { navigate(TvRoutes.SOURCES) }
         ToolItem("home:tool:mine", "我的", TvIcon.Person) { navigate(TvRoutes.MINE) }
     }
 }

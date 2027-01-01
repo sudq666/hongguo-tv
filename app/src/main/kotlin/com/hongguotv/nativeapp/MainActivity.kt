@@ -3,7 +3,6 @@ package com.hongguotv.nativeapp
 
 // TV 主页面入口：协调栏目切换、详情和正式播放；具体界面组件及数据请求由协作对象负责。
 
-import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
@@ -24,6 +23,7 @@ import android.text.TextUtils
 import android.view.*
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
+import androidx.activity.ComponentActivity
 import androidx.media3.common.*
 import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -43,10 +43,17 @@ private const val FIRST_FRAME_PROGRESS_WINDOW_MILLIS = 3_000L
 private const val RETURN_TO_INTERFACE_SCALE = "return_to_interface_scale"
 private const val RETURN_TO_APPEARANCE = "return_to_appearance"
 private const val REQ_LOCAL_BACKDROP = 0x5101
+/** 侧栏宽度（与 CatalogShell 的 rail 宽度一致），内嵌模块的内容区从这里往右排。 */
+private const val RAIL_WIDTH_DP = 112
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private val bg get() = TvStyle.background
+    /** 开发者模式里内嵌的模块界面（i短剧）；非空表示当前就是那个界面。 */
+    private var embeddedModuleView: View? = null
+    /** 内嵌在红果主窗口里的模块标识："iduanju" / "guomu"；null 表示没在显示。 */
+    private var embeddedKind: String? = null
+    private var guomuEmbedded: GuomuEmbedded? = null
     private var guomuStatusPainter: (() -> Unit)? = null
     private var pendingBackdropAnchor: View? = null
     private var ignoreBackUntil = 0L
@@ -658,28 +665,115 @@ class MainActivity : Activity() {
         }
     }
 
-    /** i短剧：Compose 模块内嵌 Activity，显式组件拉起。 */
-    private fun openIduanju(app: EmbeddedApp, anchor: View?) {
+    /**
+     * i短剧 现在是「同一窗口里的一个界面」：ComposeView 放进红果自己的侧栏 + 内容区，
+     * 不再拉起独立 Activity，也没有「另一个 APP」的切换感。返回键先交给模块内部处理，
+     * 模块在首页再按返回才回到开发者模式面板。
+     */
+    private val embeddedHost = object : app.iduanju.ui.tv.TvSurfaceHost {
+        override fun leaveModule() = closeEmbeddedModule()
+        override val doubleBackToLeave: Boolean get() = false
+    }
+
+    private fun openIduanju(app: EmbeddedApp, anchor: View?) = openIduanjuAt(null, anchor)
+
+    private fun openIduanjuAt(start: String?, anchor: View?) {
+        if (!GuomuAccess.isEnabled(this)) {
+            catalogShell = null
+            showCatalog(load = false)
+            return
+        }
+        val view = runCatching {
+            app.iduanju.ui.tv.TvModule.createView(this, embeddedHost, start)
+        }.getOrNull()
+        if (view == null) {
+            // 兜底：极端情况（Compose 初始化失败）才回落到独立页面，保证还能看片。
+            openIduanjuActivity(start)
+            return
+        }
+        showEmbeddedView(view, "iduanju")
+    }
+
+    /** 把内嵌模块的视图挂进红果侧栏右侧的内容区（i短剧 与 果幕 共用）。 */
+    private fun showEmbeddedView(view: View, kind: String) {
+        invalidatePage()
+        screen = "embedded"
+        embeddedKind = kind
+        val shell = catalogShell?.takeIf { it.parent === root } ?: CatalogShell(
+            this,
+            phone = { anchorView -> phoneConsole.show(anchorView) },
+            developer = { anchorView -> showDeveloperChooser(anchorView) },
+            guomuEnabled = GuomuAccess.isEnabled(this),
+        ) { next -> switchTab(next) }.also {
+            root.removeAllViews()
+            root.background = TvBackdrop(this)
+            root.addView(it, FrameLayout.LayoutParams(-1, -1))
+            catalogShell = it
+        }
+        shell.clearBody()
+        shell.select(tab)
+        nav.clear()
+        nav.addAll(shell.navigation)
+        // 内容区直接挂在 root 上、左侧让出侧栏宽度：
+        // 走 LinearLayout 的 weight 会让子布局拿到无限高约束，Compose 的纵向滚动会直接抛错。
+        val contentFrame = FrameLayout(this).apply {
+            setPadding(0, 0, 0, 0)
+            addView(view, FrameLayout.LayoutParams(-1, -1))
+        }
+        root.addView(contentFrame, FrameLayout.LayoutParams(-1, -1).apply { leftMargin = dp(RAIL_WIDTH_DP) })
+        embeddedModuleView = contentFrame
+        view.post { view.requestFocus() }
+    }
+
+    /** 兜底路径：独立 Activity 承载 i短剧（正常不会走到）。 */
+    private fun openIduanjuActivity(start: String?) {
         runCatching { IdjApp.init(this) }
-        val activity = app.activity ?: run {
-            tvTools.info("i短剧", "暂时无法打开 i短剧，请稍后重试。", anchor)
+        val activity = EmbeddedApp.IDUANJU.activity ?: run {
+            tvTools.info("i短剧", "暂时无法打开 i短剧，请稍后重试。", null)
             return
         }
         val intent = Intent().setClassName(packageName, activity)
-        try {
-            startActivity(intent)
-        } catch (error: Exception) {
-            tvTools.info("i短剧", "暂时无法打开 i短剧，请稍后重试。", anchor)
+        if (start != null) intent.putExtra(app.iduanju.ui.tv.TvActivity.EXTRA_START, start)
+        runCatching { startActivity(intent) }.onFailure {
+            tvTools.info("i短剧", "暂时无法打开 i短剧，请稍后重试。", null)
         }
     }
 
-    /** 果幕：Flutter module 内嵌承载页。 */
-    private fun openGuomu(app: EmbeddedApp, anchor: View?) {
-        try {
-            startActivity(Intent(this, GuomuFlutterActivity::class.java))
-        } catch (error: Exception) {
-            tvTools.info(app.label, "暂时无法打开果幕，请稍后重试。", anchor)
+    /** 退出内嵌模块：回到开发者模式面板（不退出红果，也不丢解锁态）。 */
+    private fun closeEmbeddedModule() {
+        val leaving = embeddedKind
+        embeddedKind = null
+        embeddedModuleView = null
+        app.iduanju.ui.tv.TvBackBridge.clear()
+        if (leaving == "guomu") {
+            val host = guomuEmbedded
+            guomuEmbedded = null
+            runCatching { host?.destroy() }
         }
+        screen = "catalog"
+        catalogShell = null
+        showCatalog(load = false)
+        settingsRenderer?.invoke(5)
+    }
+
+    /** 果幕：Flutter module 内嵌进红果主窗口；实在起不来才回落到独立承载页。 */
+    private fun openGuomu(app: EmbeddedApp, anchor: View?) {
+        if (!GuomuAccess.isEnabled(this)) {
+            catalogShell = null
+            showCatalog(load = false)
+            return
+        }
+        val host = guomuEmbedded ?: GuomuEmbedded(this) { closeEmbeddedModule() }.also { guomuEmbedded = it }
+        val view = host.create()
+        if (view == null) {
+            runCatching { guomuEmbedded?.destroy() }
+            guomuEmbedded = null
+            runCatching { startActivity(Intent(this, GuomuFlutterActivity::class.java)) }.onFailure {
+                tvTools.info(app.label, "暂时无法打开果幕，请稍后重试。", anchor)
+            }
+            return
+        }
+        showEmbeddedView(view, "guomu")
     }
 
     /** Verifies the stored PIN with the remote keypad before an action. */
@@ -1297,6 +1391,15 @@ class MainActivity : Activity() {
         }
         invalidatePage()
         screen = "catalog"
+        embeddedModuleView = null
+        if (embeddedKind != null) {
+            // 从内嵌模块切走（点侧栏其它栏目）时，果幕整块释放，i短剧的按键桥摘掉。
+            embeddedKind = null
+            app.iduanju.ui.tv.TvBackBridge.clear()
+            val leaving = guomuEmbedded
+            guomuEmbedded = null
+            runCatching { leaving?.destroy() }
+        }
         releaseCatalogViews()
         val shell = catalogShell?.takeIf { it.parent === root } ?: CatalogShell(
             this,
@@ -2796,6 +2899,9 @@ class MainActivity : Activity() {
                     EmbeddedApp.ALL.forEach { app ->
                         setting(app.label) { openEmbeddedApp(app, null) }
                     }
+                    // i短剧 的设置与订阅统一收口在这里：点开直达对应界面，i短剧 内不再保留自己的设置页与密码门禁。
+                    setting("i短剧 · 片源与订阅") { openIduanjuAt("sources", null) }
+                    setting("i短剧 · 设置与同步") { openIduanjuAt("settings", null) }
                     val statusView = text("", 13f, muted).apply {
                         setPadding(dp(4), dp(2), dp(4), dp(4))
                     }
@@ -5953,6 +6059,10 @@ class MainActivity : Activity() {
     }
 
     private fun goBack() {
+        if (screen == "embedded") {
+            if (embeddedKind == "guomu") guomuEmbedded?.onBack() else closeEmbeddedModule()
+            return
+        }
         if (!library.isLoaded) {
             finish()
             return
@@ -6055,6 +6165,19 @@ class MainActivity : Activity() {
             playerShortcutKeys.remove(key)
         }
         if (event.action == KeyEvent.ACTION_DOWN) gradualPreloader?.yieldToUser()
+        // 内嵌模块显示时，返回键先交给模块自己：i短剧走焦点分发器、果幕走 Flutter 导航栈，
+        // 模块退到首页后再按返回才回开发者模式面板。
+        if (screen == "embedded" && embeddedModuleView != null) {
+            if (key == KeyEvent.KEYCODE_BACK || key == KeyEvent.KEYCODE_ESCAPE) {
+                if (embeddedKind == "guomu" && event.action == KeyEvent.ACTION_UP) {
+                    guomuEmbedded?.onBack()
+                    return true
+                }
+                if (app.iduanju.ui.tv.TvBackBridge.dispatch(event)) return true
+            } else if (embeddedKind == "guomu" && event.action == KeyEvent.ACTION_DOWN) {
+                guomuEmbedded?.noteOtherKey()
+            }
+        }
         if (screen == "catalog" && event.keyCode == KeyEvent.KEYCODE_BACK) {
             if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) goBack()
             return true
@@ -6174,7 +6297,7 @@ class MainActivity : Activity() {
         }
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (::updater.isInitialized) updater.onStoragePermissionResult(requestCode, grantResults)
         if (requestCode != REQ_LOCAL_BACKDROP) return
@@ -6329,6 +6452,8 @@ class MainActivity : Activity() {
     // 页面销毁时释放播放器、请求和工作线程，避免资源继续持有旧 Activity。
     override fun onDestroy() {
         phoneConsole.stop()
+        runCatching { guomuEmbedded?.destroy() }
+        guomuEmbedded = null
         gradualPreloader?.close()
         generation++
         cancelWork()

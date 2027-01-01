@@ -2,17 +2,18 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 abstract final class HgColors {
-  static const orange = Color(0xFFFF5F3D);
-  static const orangeSoft = Color(0xFFFF8B70);
-  static const gold = Color(0xFFFFB84D);
-  static const lavender = Color(0xFF8B8B8B);
-  static const ink = Color(0xFF1C1C1E);
-  static const mutedInk = Color(0xFF8A8A8E);
-  static const night = Color(0xFF090909);
-  static const nightSurface = Color(0xFF161616);
-  static const paper = Color(0xFFF7F7F7);
+  // 统一外观：与红果宿主同一套令牌（底色 #070B16 / 字 #EEF3FF / 主题色青 #5EEAD4 → 靛 #7C8CFF）。
+  static const orange = Color(0xFF5EEAD4);
+  static const orangeSoft = Color(0xFF7C8CFF);
+  static const gold = Color(0xFFFFC740);
+  static const lavender = Color(0xFF94A3C4);
+  static const ink = Color(0xFF0E1728);
+  static const mutedInk = Color(0xFF5B6B8C);
+  static const night = Color(0xFF070B16);
+  static const nightSurface = Color(0xFF121826);
+  static const paper = Color(0xFFE9EEFB);
   static const paperSurface = Color(0xFFFFFFFF);
-  static const line = Color(0xFFE9E9EB);
+  static const line = Color(0xFFDDE3F2);
 }
 
 ThemeData buildHgTheme(Brightness brightness) {
@@ -25,9 +26,9 @@ ThemeData buildHgTheme(Brightness brightness) {
     surface: dark ? HgColors.nightSurface : HgColors.paperSurface,
   );
   final background = dark ? HgColors.night : HgColors.paper;
-  final onSurface = dark ? const Color(0xFFF5F5F5) : HgColors.ink;
-  final muted = dark ? const Color(0xFFA1A1A6) : HgColors.mutedInk;
-  final outline = dark ? const Color(0xFF2C2C2E) : HgColors.line;
+  final onSurface = dark ? const Color(0xFFEEF3FF) : HgColors.ink;
+  final muted = dark ? const Color(0xFF94A3C4) : HgColors.mutedInk;
+  final outline = dark ? const Color(0xFF232A3A) : HgColors.line;
   final textTheme = ThemeData(brightness: brightness).textTheme.apply(
     fontFamily: 'GuomuLatin',
     bodyColor: onSurface,
@@ -49,16 +50,16 @@ ThemeData buildHgTheme(Brightness brightness) {
       outline: outline,
       outlineVariant: outline.withValues(alpha: 0.7),
       surfaceContainer: dark
-          ? const Color(0xFF1D1D1F)
+          ? const Color(0xFF1C2131)
           : const Color(0xFFF5F5F6),
       surfaceContainerLow: dark
-          ? const Color(0xFF181819)
+          ? const Color(0xFF161C2A)
           : const Color(0xFFFAFAFB),
       surfaceContainerHigh: dark
-          ? const Color(0xFF28282A)
+          ? const Color(0xFF232B3D)
           : const Color(0xFFEFEFF1),
       surfaceContainerHighest: dark
-          ? const Color(0xFF303033)
+          ? const Color(0xFF2C3548)
           : const Color(0xFFE8E8EB),
     ),
     scaffoldBackgroundColor: background,
@@ -116,7 +117,7 @@ ThemeData buildHgTheme(Brightness brightness) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: dark ? const Color(0xFF202020) : const Color(0xFFF2F2F3),
+      fillColor: dark ? const Color(0xFF1C2131) : const Color(0xFFF2F2F3),
       hintStyle: TextStyle(color: muted, fontSize: 13),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       prefixIconColor: muted,

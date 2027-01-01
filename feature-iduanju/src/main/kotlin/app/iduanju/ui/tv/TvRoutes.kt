@@ -13,6 +13,8 @@ object TvRoutes {
     const val FAVORITES = "favorites"
     const val SOURCES = "sources"
     const val SYNC = "sync"
+    /** 设置与同步：由红果TV「设置 → 开发者模式」直达，i短剧 自己不再提供入口。 */
+    const val SETTINGS = "tv-settings"
     /** 「我的 → 开发者模式」：需 4 位数字密码才能进入的二级菜单。 */
     const val DEVELOPER = "tv-developer"
     const val COLLECTION = "collection/{title}/{ids}"

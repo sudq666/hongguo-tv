@@ -155,7 +155,7 @@ class _TvRootPageState extends State<TvRootPage> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF14141B), Color(0xFF0B0C11), kTvBg],
+            colors: [Color(0xFF101728), Color(0xFF070B16), kTvBg],
             stops: [0, 0.48, 1],
           ),
         ),
@@ -201,7 +201,7 @@ class _TopBar extends StatelessWidget {
       height: 62,
       padding: const EdgeInsets.symmetric(horizontal: 34),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D0E14).withValues(alpha: 0.92),
+        color: const Color(0xFF0B0F19).withValues(alpha: 0.92),
         border: const Border(bottom: BorderSide(color: kTvLine, width: 1)),
       ),
       child: Row(

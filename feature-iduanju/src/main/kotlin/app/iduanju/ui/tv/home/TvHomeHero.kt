@@ -73,7 +73,7 @@ private const val HERO_ZONE = "hero"
 private const val HERO_AUTOPLAY_MS = 6_000L
 private const val HERO_MOTION_MS = 260
 private val HeroTravel = 18.dp
-private val ObsidianBg = Color(0xFF0A0A0C)
+private val ObsidianBg = Color(0xFF070B16)
 
 /** Hero 切换方向：自动轮播只做淡入淡出，手动切上一部 / 下一部带短距离滑入。 */
 internal enum class HeroMotion(val direction: Int) { Previous(-1), Next(1), Auto(0) }

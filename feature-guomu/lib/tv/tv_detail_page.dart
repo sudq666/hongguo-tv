@@ -59,7 +59,7 @@ class _TvDetailPageState extends State<TvDetailPage> {
           gradient: RadialGradient(
             center: Alignment(0.75, -0.85),
             radius: 1.15,
-            colors: [Color(0xFF2A1714), Color(0xFF101116), kTvBg],
+            colors: [Color(0xFF1A2340), Color(0xFF0B0F19), kTvBg],
             stops: [0, 0.45, 1],
           ),
         ),
@@ -69,7 +69,7 @@ class _TvDetailPageState extends State<TvDetailPage> {
               height: 56,
               padding: const EdgeInsets.symmetric(horizontal: 34),
               decoration: BoxDecoration(
-                color: const Color(0xFF0D0E14).withValues(alpha: 0.72),
+                color: const Color(0xFF0B0F19).withValues(alpha: 0.72),
                 border: const Border(
                   bottom: BorderSide(color: kTvLine, width: 1),
                 ),

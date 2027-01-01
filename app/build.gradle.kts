@@ -130,6 +130,8 @@ dependencies {
         exclude(group = "org.robolectric", module = "nativeruntime-dist-compat")
     }
     implementation("androidx.core:core:1.8.0")
+    // 宿主侧内嵌 i短剧 需要 ComponentActivity（提供 ViewTreeLifecycleOwner，ComposeView 才能挂进来）。
+    implementation("androidx.activity:activity:1.9.3")
     implementation("com.google.zxing:core:3.5.3")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
