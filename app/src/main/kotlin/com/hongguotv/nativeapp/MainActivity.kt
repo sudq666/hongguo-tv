@@ -776,6 +776,20 @@ class MainActivity : ComponentActivity() {
         showEmbeddedView(view, "guomu")
     }
 
+    /**
+     * 果幕 · 设置与账号：先进果幕，再让它把自己的设置页压进导航栈。
+     *
+     * 果幕原本只有手机形态才暴露设置/账号入口，TV 层没有入口；按统一收口的要求，
+     * 这个入口放在红果的开发者模式面板里，页面本身复用果幕现有实现。
+     */
+    private fun openGuomuSettings(anchor: View?) {
+        openGuomu(EmbeddedApp.GUOMU, anchor)
+        val host = guomuEmbedded ?: return
+        val view = embeddedModuleView ?: return
+        // 引擎首帧还没起来时发过去会被丢掉，等一小会儿再发。
+        view.postDelayed({ host.openSettings() }, 700)
+    }
+
     /** Verifies the stored PIN with the remote keypad before an action. */
     private fun askGuomuPin(
         title: String,
@@ -2899,6 +2913,8 @@ class MainActivity : ComponentActivity() {
                     EmbeddedApp.ALL.forEach { app ->
                         setting(app.label) { openEmbeddedApp(app, null) }
                     }
+                    // 果幕 自己的设置与账号并入这里：直接打开果幕现成的设置页（不另写一套 UI）。
+                    setting("果幕 · 设置与账号") { openGuomuSettings(null) }
                     // i短剧 的设置与订阅统一收口在这里：点开直达对应界面，i短剧 内不再保留自己的设置页与密码门禁。
                     setting("i短剧 · 片源与订阅") { openIduanjuAt("sources", null) }
                     setting("i短剧 · 设置与同步") { openIduanjuAt("settings", null) }

@@ -11,10 +11,38 @@ import 'app_flags.dart';
 import 'auth/app_controllers.dart';
 import 'navigation/hg_route_observer.dart';
 import 'pages/root_shell.dart';
+import 'pages/settings_page.dart';
 import '../tv/tv_root_page.dart';
 import 'services/hg_announcement_service.dart';
 import 'utils/hg_download_manager.dart';
 import 'theme/hg_theme.dart';
+
+/// 果幕自己的导航栈。内嵌在红果里时，宿主（开发者模式面板）要能把果幕的设置页
+/// 直接压进来，所以这里保留一个全局 key，供平台通道回调使用。
+final GlobalKey<NavigatorState> guomuNavigatorKey = GlobalKey<NavigatorState>(
+  debugLabel: 'guomu-root-navigator',
+);
+
+const MethodChannel _tvSettingsChannel = MethodChannel('com.guomu.huangguo/tv');
+bool _tvSettingsBound = false;
+
+/// 宿主 → 果幕：`openSettings` 打开果幕自己的设置页（账号 / 播放与缓存 / 通知 / 权限）。
+///
+/// 果幕原本只在手机形态暴露设置与账号，TV 层没有入口；红果这边按统一收口的要求，
+/// 把入口放在开发者模式面板里，这里只负责把现成页面推入导航栈，不重写任何设置 UI。
+void _bindTvSettingsChannel() {
+  if (_tvSettingsBound) return;
+  _tvSettingsBound = true;
+  _tvSettingsChannel.setMethodCallHandler((call) async {
+    if (call.method != 'openSettings') return null;
+    final navigator = guomuNavigatorKey.currentState;
+    if (navigator == null) return false;
+    await navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const SettingsPage()),
+    );
+    return true;
+  });
+}
 
 class GuomuApp extends StatelessWidget {
   const GuomuApp({
@@ -113,9 +141,11 @@ class _GuomuMaterialApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final themeMode = context.watch<ThemeController>().mode;
     context.watch<SourceController>();
+    _bindTvSettingsChannel();
     return MaterialApp(
       title: '果幕 · Dramora',
       debugShowCheckedModeBanner: false,
+      navigatorKey: guomuNavigatorKey,
       theme: buildHgTheme(Brightness.light),
       darkTheme: buildHgTheme(Brightness.dark),
       themeMode: tvMode ? ThemeMode.dark : themeMode,

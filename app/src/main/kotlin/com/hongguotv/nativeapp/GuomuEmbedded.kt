@@ -93,6 +93,17 @@ internal class GuomuEmbedded(
         }
     }
 
+    /**
+     * 让果幕打开它自己的设置页（账号 / 播放与缓存 / 通知 / 权限）。
+     *
+     * 宿主只负责「用现成的页面」，不另写一套设置 UI：这里给 Flutter 侧发一条
+     * `openSettings`，由果幕 TV 根页把它的 SettingsPage 压进导航栈。
+     */
+    fun openSettings() {
+        val channel = tvChannel ?: return
+        runCatching { channel.invokeMethod("openSettings", null) }
+    }
+
     private var backStreak = 0
     private var lastBackAt = 0L
 

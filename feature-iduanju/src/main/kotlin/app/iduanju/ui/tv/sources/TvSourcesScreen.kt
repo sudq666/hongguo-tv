@@ -58,7 +58,8 @@ fun TvSourcesScreen() {
     val app = IdjApp.instance
     val store = app.plugins
     val adult = app.settings.adultVisible
-    val plugins = store.plugins.filter { adult || !it.adult }
+    // 只保留可播放的视频类源（短剧 / 长视频 / 直播）：漫画、小说、音乐、RSS、TG 等非视频类型不在此列。
+    val plugins = store.plugins.filter { (adult || !it.adult) && it.type?.let(PluginStore::isPlayableVideoType) ?: true }
     val subscriptions = store.subscriptions.toList()
     val adultPluginCount = store.plugins.count { it.adult }
     val adultSubCount = subscriptions.sumOf { sub -> sub.plugins.count { it.adult == true } }
