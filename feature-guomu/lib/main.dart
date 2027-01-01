@@ -37,10 +37,13 @@ Future<bool> _detectTvMode() async {
     return await _hostChannel
         .invokeMethod<bool>('isTv')
         .timeout(const Duration(seconds: 3)) ??
-        false;
+        true;
   } catch (error) {
     debugPrint('Guomu TV detection skipped: $error');
-    return false;
+    // 果幕现在是红果TV单一安装包里的内嵌模块，宿主必然是电视端。
+    // 宿主主线程忙（首次挂载 FlutterView 可能卡若干秒）会让 isTv 回包晚于超时，
+    // 这种情况下必须按电视形态兜底，绝不能回落手机壳（RootShell）。
+    return true;
   }
 }
 

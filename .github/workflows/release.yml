@@ -69,7 +69,7 @@ jobs:
         working-directory: feature-guomu
         run: |
           flutter pub get
-          flutter build aar --release --no-debug --no-profile
+          flutter build aar --release --no-debug --no-profile --dart-define=GUOMU_FORCE_TV=true
 
       - name: 还原签名材料
         env:

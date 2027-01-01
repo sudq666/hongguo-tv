@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/hg_api.dart';
+import '../app_flags.dart';
 import '../app_metadata.dart';
 import '../auth/app_controllers.dart';
 import '../theme/hg_theme.dart';
@@ -436,37 +437,43 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
               const _SettingsDivider(),
-              _SettingsRow(
-                leading: const _RowIcon(Icons.sync_rounded),
-                title: _checkingUpdate ? '正在检查更新…' : '检查更新',
-                subtitle: _updateMessage.isNotEmpty
-                    ? _updateMessage
-                    : '通过 GitHub Releases 获取最新版本',
-                trailing: _checkingUpdate
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.chevron_right_rounded),
-                onTap: _checkingUpdate ? null : _checkUpdate,
-              ),
-              const _SettingsDivider(),
+              // 果幕已并进红果TV 单一安装包，不再走自己的 GitHub Releases 自更新；
+              // TV 形态只留只读版本号，升级统一由红果「检查更新」负责。
+              if (!kIsTv) ...[
+                _SettingsRow(
+                  leading: const _RowIcon(Icons.sync_rounded),
+                  title: _checkingUpdate ? '正在检查更新…' : '检查更新',
+                  subtitle: _updateMessage.isNotEmpty
+                      ? _updateMessage
+                      : '通过 GitHub Releases 获取最新版本',
+                  trailing: _checkingUpdate
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.chevron_right_rounded),
+                  onTap: _checkingUpdate ? null : _checkUpdate,
+                ),
+                const _SettingsDivider(),
+              ],
               _SettingsRow(
                 leading: const _RowIcon(Icons.info_outline_rounded),
                 title: '版本号',
                 subtitle: HgAppMetadata.versionLabel,
                 trailing: const SizedBox.shrink(),
               ),
-              const _SettingsDivider(),
-              _SettingsRow(
-                leading: const _RowIcon(Icons.new_releases_outlined),
-                title: '更新记录',
-                subtitle:
-                    '当前 ${HgAppMetadata.versionLabel} · ${HgAppMetadata.releaseTitle}',
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: _openReleaseHistory,
-              ),
+              if (!kIsTv) ...[
+                const _SettingsDivider(),
+                _SettingsRow(
+                  leading: const _RowIcon(Icons.new_releases_outlined),
+                  title: '更新记录',
+                  subtitle:
+                      '当前 ${HgAppMetadata.versionLabel} · ${HgAppMetadata.releaseTitle}',
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _openReleaseHistory,
+                ),
+              ],
               const _SettingsDivider(),
               _SettingsRow(
                 leading: const _RowIcon(Icons.code_rounded),
