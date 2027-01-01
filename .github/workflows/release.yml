@@ -111,7 +111,9 @@ jobs:
         env:
           HONGGUOTV_VERSION_NAME: ${{ steps.v.outputs.name }}
           HONGGUOTV_VERSION_CODE: ${{ steps.v.outputs.code }}
-        run: ./gradlew :app:assembleRelease --console=plain
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleRelease --console=plain
 
       - name: 生成 update.json 与资产名
         env:
