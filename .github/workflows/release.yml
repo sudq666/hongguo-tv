@@ -149,6 +149,17 @@ jobs:
           json.dump(data, open("update.json", "w"), ensure_ascii=False, indent=2)
           print(json.dumps(data, ensure_ascii=False))
           PY
+          # 应用内在线升级读的是 Release 正文里的机器可读字段（versionCode / sha256 ...），
+          # 正文里没有这些字段时会直接报「发行标签里没有版本号」，所以这里必须写全。
+          {
+            [ -n "${NOTES:-}" ] && echo "$NOTES" && echo
+            echo "versionCode=$VCODE"
+            echo "versionName=$VNAME"
+            echo "minSdk=24"
+            echo "size=$SIZE"
+            echo "sha256=$SHA"
+          } > body.md
+          cat body.md
           echo "ASSET=$ASSET" >> "$GITHUB_ENV"
 
       - name: 发布 Release
@@ -156,7 +167,7 @@ jobs:
         with:
           tag_name: v${{ steps.v.outputs.name }}
           name: v${{ steps.v.outputs.name }}
-          body: ${{ inputs.notes }}
+          body_path: body.md
           files: |
             ${{ env.ASSET }}
             update.json
