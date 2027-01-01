@@ -23,4 +23,8 @@ build/
 .flutter-plugins-dependencies
 .flutter-plugins
 key.properties
+# Flutter module 生成的 ephemeral 骨架与旧独立 app 残留（不入库）
+.android/
+.ios/
+android_app_legacy/
 

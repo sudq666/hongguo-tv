@@ -84,6 +84,9 @@ android {
             versionNameSuffix = "-debug.20261114"
             manifestPlaceholders["appLabel"] = "红果TV"
         }
+        create("profile") {
+            initWith(getByName("debug"))
+        }
         getByName("release") {
             signingConfig = signingConfigs.getByName("delivery")
             isMinifyEnabled = true
@@ -117,6 +120,10 @@ dependencies {
     if (legacyAudio) implementation(project(":decoder-ffmpeg"))
     implementation(project(":core")) { exclude(group = "org.json") }
     implementation(project(":feature-iduanju"))
+    // 果幕 Flutter module AAR（按构建类型选用对应产物）。
+    debugImplementation("com.guomu.huangguo:flutter_debug:1.0")
+    add("profileImplementation", "com.guomu.huangguo:flutter_profile:1.0")
+    releaseImplementation("com.guomu.huangguo:flutter_release:1.0")
     // Keep host aligned with the Media3 version already verified on the TV box.
     implementation("androidx.media3:media3-exoplayer:1.9.2")
     implementation("androidx.media3:media3-exoplayer-hls:1.9.2")
