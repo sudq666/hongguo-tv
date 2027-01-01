@@ -113,7 +113,7 @@ class _TvRootPageState extends State<TvRootPage> {
                 border: Border.all(color: const Color(0x33FFFFFF)),
               ),
               child: const Text(
-                '再按一次退出应用程序',
+                '再按一次退出果幕播放',
                 style: TextStyle(
                   color: Color(0xFFFFFFFF),
                   fontSize: 16,
@@ -1129,6 +1129,8 @@ class _TvSearchViewState extends State<TvSearchView> {
   void _onPhoneSubmit(String keyword) {
     final text = keyword.trim();
     if (text.isEmpty) return;
+    // 手机端提交成功即回填并搜索，扫码弹窗随即自动关闭，不再遮挡搜索结果。
+    _closeQrPanel();
     _controller.text = text;
     _search(keyword: text);
   }

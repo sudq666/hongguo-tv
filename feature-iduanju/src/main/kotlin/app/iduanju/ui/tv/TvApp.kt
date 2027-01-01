@@ -42,7 +42,7 @@ import app.iduanju.ui.tv.focus.TvKeyHooks
 import app.iduanju.ui.tv.focus.TvToast
 
 private const val EXIT_CONFIRM_WINDOW_MS = 2_000L
-private const val EXIT_HINT = "再按一次返回键退出"
+private const val EXIT_HINT = "再按一次退出 i短剧"
 
 /**
  * 电视端根组合：独立 NavHost + 弹层宿主 + 轻提示；根节点的预览按键按原型 app.js 的顺序分发。
@@ -58,6 +58,12 @@ fun TvApp(host: TvSurfaceHost, startRoute: String? = null) {
     val nav = rememberNavController()
     val tab = rememberTabState(nav)
     val exit = remember { TvExitGuard(host, toast) }
+    // 开发者模式管理窗直达的页面（片源 / 设置）；null 表示正常浏览直达。
+    val directPanelRoute = when (startRoute) {
+        TvModule.START_SOURCES -> TvRoutes.SOURCES
+        TvModule.START_SETTINGS -> TvRoutes.SETTINGS
+        else -> null
+    }
     val dispatcher = remember(registry, hooks, overlays) { TvKeyDispatcher(registry, hooks, { overlays.top?.onKey }) { TvFocusEngine.focusContent(registry) } }
     val back: () -> Unit = {
         // 域名授权确认框优先接管返回键：返回即拒绝，解除阻塞等待。
@@ -68,8 +74,10 @@ fun TvApp(host: TvSurfaceHost, startRoute: String? = null) {
             overlays.closeTop() -> Unit
             hooks.pageBack?.invoke() == true -> Unit
             !tab.isAtRoot -> {
-                // 二级页先直接退回到首页这一层；退不动（栈状态不一致）时兜底清空栈回到首页。
-                if (!nav.popBackStack(TvRoutes.HOME, inclusive = false)) {
+                // 管理窗直达片源/设置：返回直接退出模块回开发者面板，不先退到 i短剧 首页这一层。
+                if (directPanelRoute != null && nav.currentDestination?.route == directPanelRoute) {
+                    host.leaveModule()
+                } else if (!nav.popBackStack(TvRoutes.HOME, inclusive = false)) {
                     nav.navigate(TvRoutes.HOME) {
                         popUpTo(nav.graph.id) { inclusive = true }
                         launchSingleTop = true

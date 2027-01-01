@@ -205,7 +205,7 @@ private fun HomeToolbar(context: TvHomeContext, state: TvHomeState) {
         ToolItem("home:tool:discover", "找剧", TvIcon.Grid) { navigate(TvRoutes.DISCOVER) }
         ToolItem("home:tool:fav", "收藏", TvIcon.Heart) { navigate(TvRoutes.FAVORITES) }
         ToolItem("home:tool:line", "线路", TvIcon.Dns, openLines)
-        ToolItem("home:tool:mine", "我的", TvIcon.Person) { navigate(TvRoutes.MINE) }
+        // 「我的」入口已隐藏，页面与账号数据保留，设置/订阅走宿主开发者模式独立入口。
     }
 }
 

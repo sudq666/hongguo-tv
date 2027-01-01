@@ -2,8 +2,8 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 abstract final class HgColors {
-  // 统一外观：与红果宿主同一套令牌（底色 #070B16 / 字 #EEF3FF / 主题色青 #5EEAD4 → 靛 #7C8CFF）。
-  static const orange = Color(0xFF5EEAD4);
+  // 统一外观：与红果宿主同一套令牌（底色 #070B16 / 字 #EEF3FF / 主题色暗橘 #D9631A → 靛 #7C8CFF）。
+  static const orange = Color(0xFFD9631A);
   static const orangeSoft = Color(0xFF7C8CFF);
   static const gold = Color(0xFFFFC740);
   static const lavender = Color(0xFF94A3C4);

@@ -6,11 +6,11 @@ import '../hg/widgets/secure_cover.dart';
 
 /// 果幕 TV 外观令牌：直接对齐红果宿主（StarScout tv.css）的一套值，
 /// 三套界面内嵌进同一个红果后必须像同一个应用：底色 #070B16、面板白 5.5%~10%、
-/// 字 #EEF3FF / #94A3C4、主题色青 #5EEAD4 → 靛 #7C8CFF。
+/// 字 #EEF3FF / #94A3C4、主题色暗橘 #D9631A → 靛 #7C8CFF。
 const Color kTvBg = Color(0xFF070B16);
 const Color kTvSurface = Color(0xFF121826);
 const Color kTvSurfaceHigh = Color(0xFF1C2131);
-const Color kTvOrange = Color(0xFF5EEAD4);
+const Color kTvOrange = Color(0xFFD9631A);
 const Color kTvOrangeSoft = Color(0xFF7C8CFF);
 const Color kTvText = Color(0xFFEEF3FF);
 const Color kTvMuted = Color(0xFF94A3C4);

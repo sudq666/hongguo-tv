@@ -6,6 +6,7 @@ import app.iduanju.core.hongguo.HGNet
 import app.iduanju.core.hongguo.HGPlayerDevice
 import app.iduanju.core.hongguo.HongguoClient
 import app.iduanju.core.huangguo.HuangguoClient as HuangguoCoreClient
+import app.iduanju.huangguo.CoverDecryptInterceptor
 import app.iduanju.huangguo.PrefsMap
 import app.iduanju.huangguo.WebViewCookieJar
 import app.iduanju.data.ContentFilterStore
@@ -13,6 +14,7 @@ import app.iduanju.data.HongguoWebAccount
 import app.iduanju.data.LibraryStore
 import app.iduanju.data.SettingsStore
 import app.iduanju.plugin.PluginAccountManager
+import app.iduanju.plugin.PluginImageFetcher
 import app.iduanju.plugin.PluginStore
 import app.iduanju.update.AppUpdater
 
@@ -74,5 +76,32 @@ class IdjApp private constructor(val app: Context) {
             WebViewCookieJar,
         )
         updater = AppUpdater(app)
+        initImageLoader()
+    }
+
+    /**
+     * Coil 单例 ImageLoader：黄果 CDN 封面为 AES / XOR 混淆图片，必须经 [CoverDecryptInterceptor] 解密；
+     * 同时注册插件图片 fetcher（idjimg://）。裁剪并入单仓时这里不能漏，否则黄果线路封面全部解码失败、显示空白。
+     */
+    private fun initImageLoader() {
+        coil.Coil.setImageLoader(
+            coil.ImageLoader.Builder(app)
+                .okHttpClient {
+                    okhttp3.OkHttpClient.Builder()
+                        .addInterceptor(CoverDecryptInterceptor)
+                        .build()
+                }
+                .diskCache {
+                    coil.disk.DiskCache.Builder()
+                        .directory(cacheDir.resolve("image_cache"))
+                        .maxSizeBytes(128L * 1024 * 1024)
+                        .build()
+                }
+                .components {
+                    add(PluginImageFetcher.Factory())
+                }
+                .crossfade(false)
+                .build(),
+        )
     }
 }

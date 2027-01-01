@@ -684,7 +684,8 @@ class MainActivity : ComponentActivity() {
      */
     private val embeddedHost = object : app.iduanju.ui.tv.TvSurfaceHost {
         override fun leaveModule() = closeEmbeddedModule()
-        override val doubleBackToLeave: Boolean get() = false
+        // 内嵌 i短剧 同样保留「再按一次返回」防误触，与果幕一致：二次返回才退出模块。
+        override val doubleBackToLeave: Boolean get() = true
     }
 
     private fun openIduanju(app: EmbeddedApp, anchor: View?) = openIduanjuAt(null, anchor)

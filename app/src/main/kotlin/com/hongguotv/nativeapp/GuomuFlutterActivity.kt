@@ -98,8 +98,10 @@ internal class GuomuFlutterActivity : FlutterActivity() {
         }
 
         if (intent?.getStringExtra(EXTRA_START) == START_SETTINGS) {
-            window.decorView.post { requestHome(retry = false) }
-            window.decorView.postDelayed({ requestSettingsPage() }, 1500)
+            // 开发者模式「果幕 · 设置与账号」直达：进场直接压果幕设置页，不再先回果幕首页/播放壳，
+            // 避免先闪一下模块界面再进设置；openSettings 本身只是把 SettingsPage 压进导航栈。
+            window.decorView.post { requestSettingsPage() }
+            window.decorView.postDelayed({ requestSettingsPage(retry = false) }, 1500)
             window.decorView.postDelayed({ requestSettingsPage(retry = false) }, 4000)
         } else {
             // 播放直达：复用引擎后先退回果幕首页，避免停在上次的设置/播放页。

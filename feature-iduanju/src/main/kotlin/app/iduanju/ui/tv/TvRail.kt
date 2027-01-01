@@ -59,7 +59,6 @@ private val RailTabs = listOf(
     RailTab(TvRoutes.SEARCH, "搜索", TvIcon.Search),
     RailTab(TvRoutes.HOME, "首页", TvIcon.Home),
     RailTab(TvRoutes.DISCOVER, "找剧", TvIcon.Grid),
-    RailTab(TvRoutes.MINE, "我的", TvIcon.Person),
 )
 
 /**
@@ -120,9 +119,7 @@ private fun RailBody(currentTab: String, expanded: Boolean, onSelect: (String) -
                     app.iduanju.data.BottomTabPrefs.KEY_DISCOVER -> add(
                         RailTab(TvRoutes.DISCOVER, app.iduanju.data.BottomTabPrefs.displayLabel(bottomLabels, key, "找剧"), TvIcon.Grid),
                     )
-                    app.iduanju.data.BottomTabPrefs.KEY_PROFILE -> add(
-                        RailTab(TvRoutes.MINE, app.iduanju.data.BottomTabPrefs.displayLabel(bottomLabels, key, "我的"), TvIcon.Person),
-                    )
+                    // 「我的」入口已按需求隐藏：页面与账号数据保留，设置/订阅从宿主开发者模式独立入口进入。
                 }
             }
         }
