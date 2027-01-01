@@ -2881,7 +2881,7 @@ class MainActivity : ComponentActivity() {
                         setting("开发者模式  ·  输入密码进入") {
                             askGuomuPin(
                                 "开发者模式",
-                                "请输入 4 位数字密码（出厂初始密码 9527）",
+                                "请输入 4 位数字密码",
                                 onOk = {
                                     GuomuAccess.setEnabled(this@MainActivity, true)
                                     catalogShell = null

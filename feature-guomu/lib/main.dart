@@ -86,14 +86,14 @@ class _GuomuErrorCard extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Container(
-        color: const Color(0xFF0C0D10),
+        color: const Color(0xFF070B16),
         alignment: Alignment.center,
         padding: const EdgeInsets.all(24),
         child: Text(
-          '果幕遇到问题：\n$message',
+          '页面渲染遇到问题：\n$message',
           textAlign: TextAlign.center,
           style: const TextStyle(
-            color: Color(0xFFFFB199),
+            color: Color(0xFFD98A8A),
             fontSize: 16,
             height: 1.5,
           ),
@@ -240,13 +240,13 @@ class _GuomuLaunchApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '果幕',
+      title: '红果TV',
       debugShowCheckedModeBanner: false,
       theme: buildHgTheme(Brightness.light),
       darkTheme: buildHgTheme(Brightness.dark),
       themeMode: ThemeMode.dark,
       home: Scaffold(
-        backgroundColor: const Color(0xFF0C0D10),
+        backgroundColor: const Color(0xFF070B16),
         body: SafeArea(
           child: Center(
             child: Padding(
@@ -254,53 +254,10 @@ class _GuomuLaunchApp extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 104,
-                    height: 104,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(30),
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(0xFFFF9A62), Color(0xFFE94424)],
-                      ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x44FF6B3D),
-                          blurRadius: 36,
-                          offset: Offset(0, 16),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.play_arrow_rounded,
-                      color: Color(0xFFFFF8F2),
-                      size: 58,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const Text(
-                    '果幕',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'DRAMORA',
-                    style: TextStyle(
-                      color: Color(0x99FFFFFF),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 3.2,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
+                  // 内嵌在红果窗口里，启动页也只留一句状态：不再出现果幕自己的
+                  // logo 与英文品牌名，避免「又打开了一个 App」的观感。
                   Text(
-                    failed ? '本地数据初始化失败' : '正在准备你的剧场',
+                    failed ? '本地数据初始化失败' : '正在准备内容…',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: Color(0x99FFFFFF),
@@ -313,8 +270,8 @@ class _GuomuLaunchApp extends StatelessWidget {
                     FilledButton(
                       onPressed: onRetry,
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF6B3D),
-                        foregroundColor: Colors.white,
+                        backgroundColor: const Color(0xFF5EEAD4),
+                        foregroundColor: const Color(0xFF04121A),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 28,
                           vertical: 14,
@@ -327,7 +284,7 @@ class _GuomuLaunchApp extends StatelessWidget {
                       width: 22,
                       height: 22,
                       child: CircularProgressIndicator(
-                        color: Color(0xFFFF6B3D),
+                        color: Color(0xFF5EEAD4),
                         strokeWidth: 2.4,
                       ),
                     ),

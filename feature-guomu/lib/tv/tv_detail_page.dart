@@ -98,7 +98,7 @@ class _TvDetailPageState extends State<TvDetailPage> {
                   ),
                   const SizedBox(width: 6),
                   const Text(
-                    '按返回键回到果幕',
+                    '按返回键返回',
                     style: TextStyle(
                       color: kTvMuted,
                       fontSize: 12,

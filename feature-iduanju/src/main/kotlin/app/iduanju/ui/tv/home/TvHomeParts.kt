@@ -108,19 +108,8 @@ internal fun HomeTopBar(context: TvHomeContext, state: TvHomeState, hasHero: Boo
     val clipId = remember { android.view.View.generateViewId() }
     DisposableEffect(clipId) { onDispose { registry.removeClip(clipId) } }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TvDimens.spaceMd)) {
-        // PC 端同款左上角品牌标
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(
-                Modifier
-                    .size(26.dp)
-                    .background(Brush.horizontalGradient(listOf(c.accent, Color(0xFFA8DF28))), RoundedCornerShape(8.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("i", color = c.onAccent, fontSize = TvDimens.textBody, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic)
-            }
-            Text("i短剧", color = c.text, fontSize = TvDimens.textTitle, fontWeight = FontWeight.ExtraBold)
-        }
-        Spacer(Modifier.width(4.dp))
+        // 并入红果后不再挂 i短剧 自己的品牌标：外层侧栏已经是红果的品牌位，
+        // 这里再出现一个独立 App 的 logo 会让人感觉「又打开了另一个应用」。
         CompositionLocalProvider(LocalTvClipId provides clipId) {
             Row(
                 Modifier

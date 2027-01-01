@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 8.0+ 的自适应图标：直接用我们自己的红果图标（苹果 + 播放键）铺满背景层。
+  之前 app 只有各密度 PNG，没有 v26 版本，合并 i短剧 模块后它的 anydpi-v26 图标
+  会在 Android 8+ 的系统桌面上顶掉红果图标，桌面显示成别的 App 的图标。
+  这里补上同名 v26 资源，保证任何系统版本桌面显示的都是红果自己的图标。
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/launcher_adaptive_art" />
+    <foreground android:drawable="@android:color/transparent" />
+</adaptive-icon>

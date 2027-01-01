@@ -206,8 +206,9 @@ class _TopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const TvBrand(),
-          const SizedBox(width: 42),
+          // 并入红果后不再挂果幕自己的品牌标：左侧栏已是红果的品牌位，
+          // 右侧再出现一个独立 App 的 logo 会显得像「又打开了另一个应用」。
+          const SizedBox(width: 4),
           for (var i = 0; i < _TvRootPageState._tabs.length; i++)
             Padding(
               padding: const EdgeInsets.only(right: 8),
@@ -289,7 +290,7 @@ class _TopBar extends StatelessWidget {
                 ),
                 SizedBox(width: 6),
                 Text(
-                  '方向键移动 · OK 确认 · 返回键退出果幕',
+                  '方向键移动 · OK 确认 · 返回键返回',
                   style: TextStyle(
                     color: kTvMuted,
                     fontSize: 11.5,
@@ -1358,7 +1359,7 @@ class _TvSearchViewState extends State<TvSearchView> {
               const SizedBox(width: 12),
               const Expanded(
                 child: Text(
-                  'OK 呼出输入法 · 选「扫码」用手机打字 · 返回键退出果幕',
+                  'OK 呼出输入法 · 选「扫码」用手机打字 · 返回键返回',
                   style: TextStyle(
                     color: kTvMuted,
                     fontSize: 12,
