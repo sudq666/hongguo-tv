@@ -148,17 +148,11 @@ class _TvRootPageState extends State<TvRootPage> {
 
   Widget _buildShell(BuildContext context) {
     return Scaffold(
-      backgroundColor: kTvBg,
+      backgroundColor: Colors.transparent,
       resizeToAvoidBottomInset: false,
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF101728), Color(0xFF070B16), kTvBg],
-            stops: [0, 0.48, 1],
-          ),
-        ),
+        // 内嵌红果主窗口：根背景透明，透出宿主壁纸；不铺渐变实色。
+        color: Colors.transparent,
         child: Column(
           children: [
             Focus(
@@ -201,7 +195,7 @@ class _TopBar extends StatelessWidget {
       height: 62,
       padding: const EdgeInsets.symmetric(horizontal: 34),
       decoration: BoxDecoration(
-        color: const Color(0xFF0B0F19).withValues(alpha: 0.92),
+        color: kTvSurface,
         border: const Border(bottom: BorderSide(color: kTvLine, width: 1)),
       ),
       child: Row(
@@ -232,7 +226,7 @@ class _TopBar extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: focused
-                            ? Colors.white
+                            ? kTvOrange.withValues(alpha: 0.35)
                             : selected
                                 ? kTvOrange.withValues(alpha: 0.7)
                                 : Colors.transparent,

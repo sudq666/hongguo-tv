@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import app.iduanju.ui.theme.IdjThemeColors
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.navigation.NavHostController
@@ -174,7 +175,8 @@ private fun TvAppShell(m: TvAppModel) {
 
 @Composable
 private fun TvAppBody(m: TvAppModel) {
-    Box(Modifier.fillMaxSize().background(IdjThemeColors.bg)) {
+    // 内嵌红果主窗口：根背景透明，透出宿主壁纸；兜底独立页面仍由 TvActivity 提供实色底。
+    Box(Modifier.fillMaxSize().background(Color.Transparent)) {
         TvNavHost(m.nav, Modifier.fillMaxSize())
     }
 }

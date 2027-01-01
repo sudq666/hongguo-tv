@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,14 +55,18 @@ fun TvListRow(
 ) {
     val c = IdjThemeColors
     val focus = tvFocus(key = key, onClick = onClick, shape = RowShape, zone = zone, enabled = enabled, scaleOnFocus = false)
-    val bg = if (focus.focused) c.text else Color.Transparent
+    // 焦点态对齐宿主：主题色渐变实底 + 深墨字 + 外发光（发光由焦点环提供）；非聚焦透明透出组卡薄膜。
+    val bg = if (focus.focused)
+        Brush.horizontalGradient(listOf(c.accent, c.accentWarm))
+    else
+        Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
     val titleColor = when {
-        focus.focused -> c.bg
+        focus.focused -> c.onAccent
         isDanger -> c.danger
         else -> c.text
     }
-    val subColor = if (focus.focused) c.elevated else c.secondary
-    val iconTint = if (focus.focused) c.elevated else c.secondary
+    val subColor = if (focus.focused) c.onAccent.copy(alpha = 0.72f) else c.secondary
+    val iconTint = if (focus.focused) c.onAccent else c.secondary
     Row(
         focus.modifier.then(modifier).fillMaxWidth().background(bg, RowShape).padding(horizontal = TvDimens.spaceLg, vertical = TvDimens.spaceSm),
         verticalAlignment = Alignment.CenterVertically,
@@ -76,13 +81,14 @@ fun TvListRow(
     }
 }
 
-/** 分组卡（原型 .list-group）：白 5.5% 底 + 虚线边，内含多行。 */
+/** 分组卡（对齐宿主面板）：白 5.5% 薄膜 + 白 12% 描边，透出壁纸，内含多行。 */
 @Composable
 fun TvListGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val c = IdjThemeColors
     val shape = RoundedCornerShape(TvDimens.cardRadius)
     Column(
-        modifier.background(Color(0xFF14151B), shape)
-            .border(1.dp, Color.White.copy(alpha = 0.09f), shape)
+        modifier.background(c.glass, shape)
+            .border(1.dp, c.glassBorder, shape)
             .padding(TvDimens.spaceSm),
         verticalArrangement = Arrangement.spacedBy(TvDimens.spaceXs),
     ) { content() }

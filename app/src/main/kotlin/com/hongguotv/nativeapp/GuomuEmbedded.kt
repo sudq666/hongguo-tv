@@ -4,6 +4,8 @@ import android.content.Intent
 import android.view.View
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterView
+import io.flutter.embedding.android.RenderMode
+import io.flutter.embedding.android.TransparencyMode
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.MethodCall
@@ -41,7 +43,16 @@ internal class GuomuEmbedded(
         }.getOrNull() ?: return null
         engine = host
         val surface = view ?: runCatching {
-            FlutterView(activity).also { created -> created.attachToFlutterEngine(host) }
+            // surface 模式走 FlutterSurfaceView（TV / 播放器兼容最好），transparent 让渲染层 clear 成透明，
+            // 这样才能透出宿主最底层的 TvBackdrop 壁纸；默认 opaque 会盖一块不透明黑底。
+            FlutterView(
+                activity,
+                RenderMode.surface,
+                TransparencyMode.transparent,
+            ).also { created ->
+                created.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                created.attachToFlutterEngine(host)
+            }
         }.getOrNull() ?: return null
         view = surface
         activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

@@ -2,8 +2,11 @@ package com.hongguotv.nativeapp
 
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.RenderMode
+import io.flutter.embedding.android.TransparencyMode
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -19,6 +22,20 @@ internal class GuomuFlutterActivity : FlutterActivity() {
     private var tvChannel: MethodChannel? = null
     private var deepLinkChannel: MethodChannel? = null
     private var shareChannel: MethodChannel? = null
+
+    /** 复用宿主同一套外观/壁纸偏好；同进程 object 已在内存，这里补一次保险。 */
+    override fun onCreate(savedInstanceState: Bundle?) {
+        TvStyle.load(this)
+        super.onCreate(savedInstanceState)
+        // 独立 Activity 也铺宿主同款壁纸做最底层：果幕面板走薄膜/透明后，透出的是红果壁纸，
+        // 不再是一块孤立的实色深底。Flutter 视图在其上透明叠加。
+        window.decorView.background = TvBackdrop(this)
+    }
+
+    /** TV / 播放器沿用兼容性最好的 SurfaceView 承载；透明合成由 TransparencyMode 打开。 */
+    override fun getRenderMode(): RenderMode = RenderMode.surface
+
+    override fun getTransparencyMode(): TransparencyMode = TransparencyMode.transparent
 
     /**
      * 复用宿主预热的果幕引擎：不再每次进入都新建 FlutterEngine 冷启，

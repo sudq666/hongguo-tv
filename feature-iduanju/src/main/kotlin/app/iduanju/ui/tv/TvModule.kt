@@ -11,6 +11,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.Lifecycle
@@ -20,7 +21,6 @@ import kotlin.math.roundToInt
 import app.iduanju.IdjApp
 import app.iduanju.ui.theme.IdjHostTheme
 import app.iduanju.ui.theme.IdjTheme
-import app.iduanju.ui.theme.IdjThemeColors
 import kotlinx.coroutines.delay
 
 /**
@@ -66,7 +66,8 @@ object TvModule {
         return ComposeView(context).apply {
             setContent {
                 IdjTheme(dark = IdjHostTheme.isDark(context)) {
-                    Surface(Modifier.fillMaxSize(), color = IdjThemeColors.bg) {
+                    // 内嵌进红果主窗口：根背景透明，透出宿主壁纸；面板用半透薄膜叠在壁纸上。
+                    Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
                         TvModuleSurface(host, startRoute)
                     }
                 }

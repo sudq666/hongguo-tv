@@ -833,8 +833,8 @@ class PluginStore(private val ctx: Context,
         const val SUBS = "stv.plugins.subscriptions"
         const val ALLOW_INSECURE = "stv.plugins.allowInsecureURLs"
         const val AUTO_REFRESH_SUBS_INTERVAL_MS = 6L * 3600_000L
-        /** 内置订阅的源地址：插件清单从 assets/subscriptions.json 读，插件本体仍按此地址解析相对路径下载。 */
-        const val BUNDLED_SUBSCRIPTION_URL = "https://gh-proxy.org/https://raw.githubusercontent.com/StudyOnway/idj-sources/main/subscription.json"
+        /** 内置订阅的源地址：插件清单从 assets/subscriptions.json 读，插件本体仍按此地址解析相对路径下载。镜像前缀与在线更新通道一致，优先裸网最稳的 gh-proxy.com。 */
+        const val BUNDLED_SUBSCRIPTION_URL = "https://gh-proxy.com/https://raw.githubusercontent.com/StudyOnway/idj-sources/main/subscription.json"
         const val BUNDLED_SUB_SEEDED = "stv.plugins.sub.bundled.seeded"
 
         fun isPlayableVideoType(type: String): Boolean = type == "video" || type == "shortdrama" || type == "live"

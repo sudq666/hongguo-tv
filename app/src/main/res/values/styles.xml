@@ -7,6 +7,10 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:alertDialogTheme">@style/TvDialogTheme</item>
     </style>
+    <!-- 果幕独立承载页：首帧先铺宿主深色底，避免闪 AppTheme 的浅蓝灰；真正壁纸由代码里的 TvBackdrop 覆盖。 -->
+    <style name="GuomuTheme" parent="AppTheme">
+        <item name="android:windowBackground">#070B16</item>
+    </style>
     <style name="TvDialogTheme" parent="android:style/Theme.Material.Dialog.Alert">
         <item name="android:colorAccent">#FF7844</item>
         <item name="android:windowBackground">@drawable/tv_dialog_surface</item>

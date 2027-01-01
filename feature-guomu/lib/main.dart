@@ -273,7 +273,7 @@ class _GuomuLaunchApp extends StatelessWidget {
                     FilledButton(
                       onPressed: onRetry,
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFD9631A),
+                        backgroundColor: const Color(0xFF5EEAD4),
                         foregroundColor: const Color(0xFF04121A),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 28,
@@ -287,7 +287,7 @@ class _GuomuLaunchApp extends StatelessWidget {
                       width: 22,
                       height: 22,
                       child: CircularProgressIndicator(
-                        color: Color(0xFFD9631A),
+                        color: Color(0xFF5EEAD4),
                         strokeWidth: 2.4,
                       ),
                     ),

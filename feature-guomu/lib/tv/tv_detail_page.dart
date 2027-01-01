@@ -53,23 +53,17 @@ class _TvDetailPageState extends State<TvDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kTvBg,
+      backgroundColor: Colors.transparent,
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0.75, -0.85),
-            radius: 1.15,
-            colors: [Color(0xFF1A2340), Color(0xFF0B0F19), kTvBg],
-            stops: [0, 0.45, 1],
-          ),
-        ),
+        // 内嵌主窗口：根背景透明，透出宿主壁纸。
+        color: Colors.transparent,
         child: Column(
           children: [
             Container(
               height: 56,
               padding: const EdgeInsets.symmetric(horizontal: 34),
               decoration: BoxDecoration(
-                color: const Color(0xFF0B0F19).withValues(alpha: 0.72),
+                color: kTvSurface,
                 border: const Border(
                   bottom: BorderSide(color: kTvLine, width: 1),
                 ),

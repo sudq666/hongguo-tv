@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -181,18 +182,19 @@ private fun ActorRow(actors: List<HGRankedActor>, prefix: String, podium: Boolea
             val c = IdjThemeColors
             val shape = RoundedCornerShape(TvDimens.cardRadius)
             val focus = tvFocus(key = "$prefix:person:${actor.id}", onClick = { open(actor) }, shape = shape)
-            val secondary = if (focus.focused) c.elevated else c.secondary
-            Row(focus.modifier.weight(1f).background(if (focus.focused) c.text else c.elevated, shape).padding(TvDimens.spaceMd),
+            val secondary = if (focus.focused) c.onAccent.copy(alpha = 0.72f) else c.secondary
+            val bg = if (focus.focused) Brush.horizontalGradient(listOf(c.accent, c.accentWarm)) else Brush.horizontalGradient(listOf(c.glass, c.glass))
+            Row(focus.modifier.weight(1f).background(bg, shape).padding(TvDimens.spaceMd),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TvDimens.spaceMd)) {
-                Text(actor.rank.toString(), color = if (focus.focused) c.bg else c.rankColor(actor.rank),
+                Text(actor.rank.toString(), color = if (focus.focused) c.onAccent else c.rankColor(actor.rank),
                     fontSize = TvDimens.textTitle, fontWeight = FontWeight.ExtraBold)
-                Box(Modifier.size(if (podium) ActorPodiumAvatarSize else 40.dp).clip(CircleShape).background(if (focus.focused) c.elevated else c.bg),
+                Box(Modifier.size(if (podium) ActorPodiumAvatarSize else 40.dp).clip(CircleShape).background(if (focus.focused) c.onAccent.copy(alpha = 0.12f) else c.bg),
                     contentAlignment = Alignment.Center) {
                     Text(actor.name.take(1), color = c.secondary)
                     AsyncImage(actor.avatar, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    TvEllipsis(actor.name, if (focus.focused) c.bg else c.text, TvDimens.textTitle, FontWeight.Bold)
+                    TvEllipsis(actor.name, if (focus.focused) c.onAccent else c.text, TvDimens.textTitle, FontWeight.Bold)
                     if (actor.score.isNotBlank()) TvEllipsis(actor.score, secondary, TvDimens.textMeta)
                     if (actor.works.isNotEmpty()) TvEllipsis(actor.works.joinToString(" / "), secondary, TvDimens.textSmall)
                 }

@@ -175,7 +175,7 @@ fun TvContinueCard(progress: WatchProgress, key: String, onClick: () -> Unit, mo
             TvProgressBar(ratio, Modifier.padding(top = 3.dp))
         }
         if (focus.focused) {
-            Box(Modifier.align(Alignment.TopEnd).padding(TvDimens.spaceMd).size(28.dp).background(Brush.horizontalGradient(listOf(c.accent, Color(0xFFA8DF28))), CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.align(Alignment.TopEnd).padding(TvDimens.spaceMd).size(28.dp).background(Brush.horizontalGradient(listOf(c.accent, c.accentWarm)), CircleShape), contentAlignment = Alignment.Center) {
                 TvIconView(TvIcon.Play, tint = c.onAccent, size = 18.dp)
             }
         }
@@ -194,11 +194,14 @@ fun TvShelfMoreTile(
 ) {
     val c = IdjThemeColors
     val focus = tvFocus(key = key, onClick = onClick, shape = PosterShape, zone = zone)
-    val bg = if (focus.focused) c.text else c.elevated
-    val tint = if (focus.focused) c.bg else c.text
+    val bg = if (focus.focused)
+        Brush.horizontalGradient(listOf(c.accent, c.accentWarm))
+    else
+        Brush.horizontalGradient(listOf(c.glass, c.glass))
+    val tint = if (focus.focused) c.onAccent else c.text
     Column(
         focus.modifier.then(modifier).width(TvDimens.shelfMoreWidth).height(tileHeight)
-            .background(bg, PosterShape).border(1.dp, if (focus.focused) c.text else c.glassBorder, PosterShape),
+            .background(bg, PosterShape).border(1.dp, if (focus.focused) c.onAccent.copy(alpha = 0.25f) else c.glassBorder, PosterShape),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

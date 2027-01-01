@@ -141,36 +141,23 @@ internal fun TvFocusRegistry.activateByTap(key: String, enabled: Boolean, onClic
 }
 
 /**
- * 远距离高对比三层焦点环（绘制在内容层之上，避免被内部 .clip / .background 遮挡或与同色主按钮融为一体）：
- * 外圈荧光强调色光晕 + 中圈纯白实线 + 内圈深黑分隔线，在深色背景、浅色海报、白色选中行与绿色主按钮上均清晰可辨。
+ * 对齐宿主焦点环：外层强调色低透明发光环 + 内层强调色高透明细环；不再使用纯白 / 深黑对比圈。
  */
 internal fun Modifier.tvFocusHalo(shape: Shape, accent: Color, alpha: Float = 1f): Modifier = drawWithContent {
     drawContent()
     val clamped = alpha.coerceIn(0f, 1f)
     if (clamped <= 0f) return@drawWithContent
-    val outerPad = 2.dp.toPx()
-    val outerStroke = 3.2.dp.toPx()
-    val outerOutline = shape.createOutline(
-        Size(size.width + outerPad * 2f, size.height + outerPad * 2f),
+    // 外发光：加粗、低透明，向外扩散
+    val glowPad = 4.dp.toPx()
+    val glowOutline = shape.createOutline(
+        Size(size.width + glowPad * 2f, size.height + glowPad * 2f),
         layoutDirection,
         this,
     )
-    translate(-outerPad, -outerPad) {
-        drawOutline(outerOutline, color = accent.copy(alpha = accent.alpha * clamped), style = Stroke(width = outerStroke))
+    translate(-glowPad, -glowPad) {
+        drawOutline(glowOutline, color = accent.copy(alpha = 0.22f * clamped), style = Stroke(width = 6.dp.toPx()))
     }
-
+    // 内细环：高透明强调色实线
     val mainOutline = shape.createOutline(size, layoutDirection, this)
-    drawOutline(mainOutline, color = Color.White.copy(alpha = clamped), style = Stroke(width = 2.4.dp.toPx()))
-
-    val innerPad = 1.6.dp.toPx()
-    if (size.width > innerPad * 4f && size.height > innerPad * 4f) {
-        val innerOutline = shape.createOutline(
-            Size(size.width - innerPad * 2f, size.height - innerPad * 2f),
-            layoutDirection,
-            this,
-        )
-        translate(innerPad, innerPad) {
-            drawOutline(innerOutline, color = Color.Black.copy(alpha = 0.82f * clamped), style = Stroke(width = 1.4.dp.toPx()))
-        }
-    }
+    drawOutline(mainOutline, color = accent.copy(alpha = 0.80f * clamped), style = Stroke(width = 2.5.dp.toPx()))
 }

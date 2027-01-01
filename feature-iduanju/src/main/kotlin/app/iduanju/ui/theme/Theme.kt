@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * 统一外观：底色/文字/主题色全部对齐红果宿主（TvStyle，源自 StarScout TV 的 tokens）。
@@ -145,8 +146,27 @@ val LocalIdjColors = staticCompositionLocalOf { Dark }
 /** The player, image viewer and readers stay dark: wrap them in `IdjTheme(dark = true)`. */
 @Composable
 fun IdjTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val colors = if (dark) Dark else Light
-    val scheme = if (dark) darkColorScheme(
+    // 颜色跟随宿主 appearance 偏好：深/浅、强调色、副色、玻璃态都以宿主当前选择为准。
+    val snapshot = IdjHostTheme.snapshot(LocalContext.current)
+    val base = if (snapshot.dark) Dark else Light
+    val accent = when {
+        snapshot.glass -> Color(0xFFFFFFFF)
+        snapshot.accent != 0 -> Color(snapshot.accent)
+        else -> base.accent
+    }
+    val accentWarm = when {
+        snapshot.glass -> Color(0xFFC9D8F2)
+        snapshot.accent2 != 0 -> Color(snapshot.accent2)
+        else -> base.accentWarm
+    }
+    val colors = base.copy(
+        accent = accent,
+        accentWarm = accentWarm,
+        onAccent = Color(0xFF04121A),
+        accentSoft = accent.copy(alpha = 0.26f),
+        accentLine = accent.copy(alpha = 0.70f),
+    )
+    val scheme = if (snapshot.dark) darkColorScheme(
         primary = colors.accent, onPrimary = colors.onAccent, background = colors.bg,
         surface = colors.surface, onBackground = colors.text, onSurface = colors.text,
         secondary = colors.secondary, error = colors.danger, surfaceContainer = colors.sheet, surfaceContainerLow = colors.sheet,

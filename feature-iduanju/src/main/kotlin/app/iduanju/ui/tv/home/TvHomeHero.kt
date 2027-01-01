@@ -406,7 +406,7 @@ private fun HeroActions(
         nav = mapOf(TvKey.Direction.Up to navUpKey),
         focusScale = 1.04f,
     )
-    val accent = Brush.horizontalGradient(listOf(IdjThemeColors.accent, Color(0xFFA8DF28)))
+    val accent = Brush.horizontalGradient(listOf(IdjThemeColors.accent, IdjThemeColors.accentWarm))
     Row(horizontalArrangement = Arrangement.spacedBy(TvDimens.spaceMd), verticalAlignment = Alignment.CenterVertically) {
         Row(
             focus.modifier

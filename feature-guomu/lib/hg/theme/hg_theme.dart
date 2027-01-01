@@ -2,8 +2,8 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 abstract final class HgColors {
-  // 统一外观：与红果宿主同一套令牌（底色 #070B16 / 字 #EEF3FF / 主题色暗橘 #D9631A → 靛 #7C8CFF）。
-  static const orange = Color(0xFFD9631A);
+  // 统一外观：与红果宿主同一套令牌（底色 #070B16 / 字 #EEF3FF / 主题色青 #5EEAD4 → 靛 #7C8CFF）。
+  static const orange = Color(0xFF5EEAD4);
   static const orangeSoft = Color(0xFF7C8CFF);
   static const gold = Color(0xFFFFC740);
   static const lavender = Color(0xFF94A3C4);
@@ -23,9 +23,8 @@ ThemeData buildHgTheme(Brightness brightness) {
     brightness: brightness,
     primary: HgColors.orange,
     secondary: dark ? const Color(0xFFE7E7E7) : HgColors.ink,
-    surface: dark ? HgColors.nightSurface : HgColors.paperSurface,
+    surface: dark ? const Color(0x0EFFFFFF) : HgColors.paperSurface,
   );
-  final background = dark ? HgColors.night : HgColors.paper;
   final onSurface = dark ? const Color(0xFFEEF3FF) : HgColors.ink;
   final muted = dark ? const Color(0xFF94A3C4) : HgColors.mutedInk;
   final outline = dark ? const Color(0xFF232A3A) : HgColors.line;
@@ -45,25 +44,28 @@ ThemeData buildHgTheme(Brightness brightness) {
     fontFamily: 'GuomuLatin',
     fontFamilyFallback: const ['GuomuCJK'],
     colorScheme: scheme.copyWith(
-      surface: dark ? HgColors.nightSurface : HgColors.paperSurface,
+      surface: dark ? const Color(0x0EFFFFFF) : HgColors.paperSurface,
       onSurface: onSurface,
       outline: outline,
       outlineVariant: outline.withValues(alpha: 0.7),
+      // 内嵌红果主窗口：深色各级表面对齐宿主薄膜令牌，整页低表面透明透出壁纸，
+      // 卡片/悬浮面用白 5.5%~12% 薄膜；浅色仍走原实色，避免对比失控。
       surfaceContainer: dark
-          ? const Color(0xFF1C2131)
+          ? const Color(0x0EFFFFFF)
           : const Color(0xFFF5F5F6),
       surfaceContainerLow: dark
-          ? const Color(0xFF161C2A)
+          ? Colors.transparent
           : const Color(0xFFFAFAFB),
       surfaceContainerHigh: dark
-          ? const Color(0xFF232B3D)
+          ? const Color(0x1AFFFFFF)
           : const Color(0xFFEFEFF1),
       surfaceContainerHighest: dark
-          ? const Color(0xFF2C3548)
+          ? const Color(0x1FFFFFFF)
           : const Color(0xFFE8E8EB),
     ),
-    scaffoldBackgroundColor: background,
-    canvasColor: background,
+    // 内嵌红果主窗口：根背景透明，透出宿主最底层壁纸；面板卡片各自显式半透薄膜。
+    scaffoldBackgroundColor: Colors.transparent,
+    canvasColor: Colors.transparent,
     hoverColor: Colors.transparent,
     focusColor: Colors.transparent,
     highlightColor: Colors.transparent,
@@ -109,7 +111,7 @@ ThemeData buildHgTheme(Brightness brightness) {
       ),
     ),
     cardTheme: CardThemeData(
-      color: dark ? HgColors.nightSurface : HgColors.paperSurface,
+      color: dark ? const Color(0x0EFFFFFF) : HgColors.paperSurface,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: roundedCard,
@@ -117,7 +119,7 @@ ThemeData buildHgTheme(Brightness brightness) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: dark ? const Color(0xFF1C2131) : const Color(0xFFF2F2F3),
+      fillColor: dark ? const Color(0x1AFFFFFF) : const Color(0xFFF2F2F3),
       hintStyle: TextStyle(color: muted, fontSize: 13),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       prefixIconColor: muted,
@@ -185,7 +187,7 @@ ThemeData buildHgTheme(Brightness brightness) {
           ),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: dark ? const Color(0xFF202127) : const Color(0xFFF3F3F4),
+      backgroundColor: dark ? const Color(0x1AFFFFFF) : const Color(0xFFF3F3F4),
       side: BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       labelStyle: textTheme.labelMedium?.copyWith(

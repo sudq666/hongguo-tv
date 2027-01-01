@@ -72,8 +72,6 @@ import kotlinx.coroutines.launch
 
 private const val CONTINUE_LIMIT = 10
 private const val FAVORITES_LIMIT = 6
-private val ObsidianCardBg = Color(0xFF14151B)
-private val ObsidianCardBorder = Color.White.copy(alpha = 0.09f)
 
 /**
  * 「我的」= 片库（继续观看 / 收藏）。
@@ -126,7 +124,7 @@ private fun MineHeader() {
         Box(
             Modifier
                 .size(28.dp)
-                .background(Brush.horizontalGradient(listOf(c.accent, Color(0xFFA8DF28))), RoundedCornerShape(8.dp)),
+                .background(Brush.horizontalGradient(listOf(c.accent, c.accentWarm)), RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Text("i", color = c.onAccent, fontSize = TvDimens.textBody, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic)
@@ -135,8 +133,8 @@ private fun MineHeader() {
         Spacer(Modifier.weight(1f))
         Row(
             Modifier
-                .background(ObsidianCardBg, RoundedCornerShape(999.dp))
-                .border(1.dp, ObsidianCardBorder, RoundedCornerShape(999.dp))
+                .background(c.glass, RoundedCornerShape(999.dp))
+                .border(1.dp, c.glassBorder, RoundedCornerShape(999.dp))
                 .padding(horizontal = 14.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -163,7 +161,7 @@ private fun MineWorkbenchHeader(subTab: Int, pluginCount: Int, onSelect: (Int) -
         Box(
             Modifier
                 .size(28.dp)
-                .background(Brush.horizontalGradient(listOf(c.accent, Color(0xFFA8DF28))), RoundedCornerShape(8.dp)),
+                .background(Brush.horizontalGradient(listOf(c.accent, c.accentWarm)), RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Text("i", color = c.onAccent, fontSize = TvDimens.textBody, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic)
@@ -179,8 +177,8 @@ private fun MineWorkbenchHeader(subTab: Int, pluginCount: Int, onSelect: (Int) -
         // 右侧精致概览统计条
         Row(
             Modifier
-                .background(ObsidianCardBg, RoundedCornerShape(999.dp))
-                .border(1.dp, ObsidianCardBorder, RoundedCornerShape(999.dp))
+                .background(c.glass, RoundedCornerShape(999.dp))
+                .border(1.dp, c.glassBorder, RoundedCornerShape(999.dp))
                 .padding(horizontal = 14.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -313,8 +311,8 @@ private fun MetricCard(title: String, value: String, subtitle: String, modifier:
     val shape = RoundedCornerShape(TvDimens.cardRadius)
     Column(
         modifier
-            .background(ObsidianCardBg, shape)
-            .border(1.dp, if (highlight) c.accent.copy(alpha = 0.36f) else ObsidianCardBorder, shape)
+            .background(c.glass, shape)
+            .border(1.dp, if (highlight) c.accent.copy(alpha = 0.36f) else c.glassBorder, shape)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

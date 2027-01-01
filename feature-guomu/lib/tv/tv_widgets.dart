@@ -5,16 +5,17 @@ import '../hg/models/hg_models.dart';
 import '../hg/widgets/secure_cover.dart';
 
 /// 果幕 TV 外观令牌：直接对齐红果宿主（StarScout tv.css）的一套值，
-/// 三套界面内嵌进同一个红果后必须像同一个应用：底色 #070B16、面板白 5.5%~10%、
-/// 字 #EEF3FF / #94A3C4、主题色暗橘 #D9631A → 靛 #7C8CFF。
+/// 三套界面内嵌进同一个红果后必须像同一个应用：底色 #070B16、面板白 5.5%~10% 薄膜、
+/// 字 #EEF3FF / #94A3C4、主题色青 #5EEAD4 → 靛 #7C8CFF（与宿主默认强调色一致）。
 const Color kTvBg = Color(0xFF070B16);
-const Color kTvSurface = Color(0xFF121826);
-const Color kTvSurfaceHigh = Color(0xFF1C2131);
-const Color kTvOrange = Color(0xFFD9631A);
+// 面板薄膜：白 5.5% 叠壁纸；聚焦 raised 白 10%；描边白 12%。
+const Color kTvSurface = Color(0x0EFFFFFF);
+const Color kTvSurfaceHigh = Color(0x1AFFFFFF);
+const Color kTvOrange = Color(0xFF5EEAD4);
 const Color kTvOrangeSoft = Color(0xFF7C8CFF);
 const Color kTvText = Color(0xFFEEF3FF);
 const Color kTvMuted = Color(0xFF94A3C4);
-const Color kTvLine = Color(0xFF232A3A);
+const Color kTvLine = Color(0x1FFFFFFF);
 
 /// A remote-friendly press target. It owns focus, shows a strong focus state,
 /// and activates on OK / Enter / Space / gamepad A.
@@ -363,8 +364,8 @@ class TvActionButton extends StatelessWidget {
       focusNode: focusNode,
       onTap: onTap,
       builder: (context, focused) {
-        final bg = primary ? kTvOrange : kTvSurfaceHigh;
-        final fg = primary ? Colors.white : kTvText;
+        // 主按钮：主题色渐变实底 + 深墨字（对齐宿主焦点态）；次按钮薄膜。
+        final fg = primary ? const Color(0xFF04121A) : kTvText;
         return AnimatedScale(
           scale: focused ? 1.055 : 1,
           duration: const Duration(milliseconds: 130),
@@ -373,19 +374,25 @@ class TvActionButton extends StatelessWidget {
             duration: const Duration(milliseconds: 130),
             padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
             decoration: BoxDecoration(
-              color: bg,
+              gradient: primary
+                  ? const LinearGradient(
+                      colors: [kTvOrange, kTvOrangeSoft],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    )
+                  : null,
+              color: primary ? null : kTvSurfaceHigh,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: focused
-                    ? Colors.white
+                    ? kTvOrange.withValues(alpha: 0.35)
                     : (primary ? kTvOrange : kTvLine),
                 width: focused ? 2.5 : 1.5,
               ),
               boxShadow: focused
                   ? [
                       BoxShadow(
-                        color: (primary ? kTvOrange : Colors.black)
-                            .withValues(alpha: 0.46),
+                        color: kTvOrange.withValues(alpha: 0.28),
                         blurRadius: 22,
                         spreadRadius: 1,
                         offset: const Offset(0, 5),
@@ -450,14 +457,14 @@ class TvChip extends StatelessWidget {
               borderRadius: BorderRadius.circular(22),
               border: Border.all(
                 color: focused
-                    ? Colors.white
+                    ? kTvOrange.withValues(alpha: 0.35)
                     : (selected ? kTvOrange : kTvLine),
                 width: focused ? 2.2 : 1.2,
               ),
               boxShadow: focused
                   ? [
                       BoxShadow(
-                        color: kTvOrange.withValues(alpha: 0.35),
+                        color: kTvOrange.withValues(alpha: 0.28),
                         blurRadius: 16,
                         offset: const Offset(0, 3),
                       ),
@@ -467,7 +474,7 @@ class TvChip extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                color: selected ? Colors.white : const Color(0xFFDADAE3),
+                color: selected ? const Color(0xFF04121A) : const Color(0xFFDADAE3),
                 fontSize: 13.5,
                 fontWeight: selected || focused
                     ? FontWeight.w800
