@@ -82,7 +82,9 @@ jobs:
           mkdir -p signing
           printf '%s' "$KEYSTORE_B64" | base64 -d > signing/app-release.jks
           {
-            echo "storeFile=signing/app-release.jks"
+            # 注意：app/build.gradle.kts 里用 file(...) 解析，基准是 app 模块目录，
+            # 所以这里必须给绝对路径，否则会找成 app/signing/app-release.jks。
+            echo "storeFile=$GITHUB_WORKSPACE/signing/app-release.jks"
             echo "storePassword=$STORE_PASSWORD"
             echo "keyAlias=$KEY_ALIAS"
             echo "keyPassword=$KEY_PASSWORD"
