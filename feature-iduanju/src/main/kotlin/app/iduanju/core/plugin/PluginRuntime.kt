@@ -110,7 +110,6 @@ globalThis.__host = (function (hr) { return function (n, a) {
       unpackPacker: (js) => call('codec.unpack', { js: String(js) })
     },
     m3u8: { parse: (text, baseUrl) => call('m3u8.parse', { text: String(text), base: baseUrl ? String(baseUrl) : '' }) },
-    rss: { parse: (text, sourceUrl) => call('rss.parse', { text: String(text), sourceUrl: String(sourceUrl || '') }) },
     file: {
       pick: async (o) => call('file.pick', o || {}),
       readText: async (o) => call('file.readText', o || {}),

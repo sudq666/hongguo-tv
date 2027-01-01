@@ -10,7 +10,6 @@ import 'api/hg_api.dart';
 import 'app_flags.dart';
 import 'auth/app_controllers.dart';
 import 'navigation/hg_route_observer.dart';
-import 'pages/root_shell.dart';
 import 'pages/settings_page.dart';
 import '../tv/tv_root_page.dart';
 import 'services/hg_announcement_service.dart';
@@ -177,7 +176,7 @@ class _GuomuMaterialApp extends StatelessWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: tvMode ? const TvRootPage() : const RootShell(),
+      home: const TvRootPage(),
     );
   }
 }

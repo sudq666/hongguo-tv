@@ -14,9 +14,6 @@ import app.iduanju.data.LibraryStore
 import app.iduanju.data.SettingsStore
 import app.iduanju.plugin.PluginAccountManager
 import app.iduanju.plugin.PluginStore
-import app.iduanju.tool.ToolFileBridge
-import app.iduanju.tool.ToolStore
-import app.iduanju.tool.ToolStreamBridge
 import app.iduanju.update.AppUpdater
 
 /**
@@ -42,9 +39,6 @@ class IdjApp private constructor(val app: Context) {
         private set
     lateinit var updater: AppUpdater
         private set
-    val toolStore by lazy { ToolStore(app) }
-    val toolFiles by lazy { ToolFileBridge(app) }
-    val toolStreams by lazy { ToolStreamBridge() }
 
     /** 兼容旧代码以 `IdjApp.instance` 直接访问 Context 成员的写法。 */
     val cacheDir get() = app.cacheDir

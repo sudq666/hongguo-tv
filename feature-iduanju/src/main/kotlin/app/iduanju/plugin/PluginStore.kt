@@ -134,11 +134,6 @@ class PluginStore(private val ctx: Context,
             isPlayableVideoType(it.type) && (capability == null || hasCapability(it.id, capability))
         }
 
-    fun musicPlugins(capability: String? = null): List<Installed> =
-        plugins.filter {
-            it.enabled && it.type == "music" && (capability == null || hasCapability(it.id, capability))
-        }
-
     private fun refreshDanmakuCap(id: String, bundle: PluginBundle? = null) {
         if (bundle != null) {
             manifestCache[id] = bundle.manifest
@@ -316,10 +311,6 @@ class PluginStore(private val ctx: Context,
             app.iduanju.ui.home.BoardCache.invalidate(id)
         }
         runCatching { app.iduanju.IdjApp.instance.pluginAccounts.onPluginRemoved(id) }
-        runCatching { app.iduanju.IdjApp.instance.toolStore.clearPlugin(id) }
-        runCatching { app.iduanju.IdjApp.instance.toolFiles.clearPlugin(id) }
-        runCatching { app.iduanju.tool.WebToolSessions.clearPlugin(id) }
-        runCatching { app.iduanju.IdjApp.instance.toolStreams.clearPlugin(id) }
     }
 
     fun clearData(id: String) {
@@ -335,10 +326,6 @@ class PluginStore(private val ctx: Context,
             app.iduanju.ui.home.BoardCache.invalidate(id)
         }
         runCatching { app.iduanju.IdjApp.instance.pluginAccounts.onPluginDataCleared(id) }
-        runCatching { app.iduanju.IdjApp.instance.toolStore.clearPlugin(id) }
-        runCatching { app.iduanju.IdjApp.instance.toolFiles.clearPlugin(id) }
-        runCatching { app.iduanju.tool.WebToolSessions.clearPlugin(id) }
-        runCatching { app.iduanju.IdjApp.instance.toolStreams.clearPlugin(id) }
         log(id, "已清除 cookie、插件存储与工具状态")
     }
 
@@ -555,10 +542,6 @@ class PluginStore(private val ctx: Context,
         }
         for (id in ids) {
             runCatching { app.iduanju.IdjApp.instance.pluginAccounts.onPluginRemoved(id) }
-            runCatching { app.iduanju.IdjApp.instance.toolStore.clearPlugin(id) }
-            runCatching { app.iduanju.IdjApp.instance.toolFiles.clearPlugin(id) }
-            runCatching { app.iduanju.tool.WebToolSessions.clearPlugin(id) }
-            runCatching { app.iduanju.IdjApp.instance.toolStreams.clearPlugin(id) }
         }
         return removed
     }
@@ -876,13 +859,6 @@ class PluginStore(private val ctx: Context,
             "authQrStart", "authQrPoll",
             "accountProfile", "accountLogout", "accountHistory", "accountReportProgress",
             "accountFavorites", "accountSetFavorite",
-            // type: "novel" (SPEC_ZH §6.6)
-            "chapters", "content", "contentBatch", "reviews", "paragraphComments", "audioPlay",
-            "accountBookshelf", "accountSetBookshelf", "accountReportNovelProgress",
-            // type: "rss" (SPEC_ZH §6.7)
-            "feeds", "articles", "article", "refresh", "setRead", "setStarred", "setReadLater",
-            // type: "tool" (SPEC_ZH §6.8)
-            "catalog", "view", "action", "task",
         )
         private val http: okhttp3.OkHttpClient get() = app.iduanju.core.plugin.PluginInstallHttp.client
 
