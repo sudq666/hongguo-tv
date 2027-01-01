@@ -762,39 +762,48 @@ class MainActivity : ComponentActivity() {
         if (returnToPanel) settingsRenderer?.invoke(5)
     }
 
-    /** 果幕：Flutter module 内嵌进红果主窗口；实在起不来才回落到独立承载页。 */
+    /**
+     * 果幕：同 APK 内的全屏承载页（[GuomuFlutterActivity]），不再手动塞 FlutterView。
+     *
+     * 播放必须走 Activity：TV 端播放器用 platformView（SurfaceView 真窗口）输出，
+     * 手动 FlutterEngine + FlutterView 内嵌时平台视图拿不到 Activity 上下文，
+     * 音频能出、画面全黑；wakelock 之类插件也会报「requires a foreground activity」。
+     */
     private fun openGuomu(app: EmbeddedApp, anchor: View?) {
         if (!GuomuAccess.isEnabled(this)) {
             catalogShell = null
             showCatalog(load = false)
             return
         }
-        val host = guomuEmbedded ?: GuomuEmbedded(this) { closeEmbeddedModule() }.also { guomuEmbedded = it }
-        val view = host.create()
-        if (view == null) {
-            runCatching { guomuEmbedded?.destroy() }
-            guomuEmbedded = null
-            runCatching { startActivity(Intent(this, GuomuFlutterActivity::class.java)) }.onFailure {
-                tvTools.info(app.label, "暂时无法打开果幕，请稍后重试。", anchor)
-            }
-            return
+        embeddedReturnToDevPanel = false
+        runCatching {
+            startActivity(Intent(this, GuomuFlutterActivity::class.java))
+        }.onFailure {
+            tvTools.info(app.label, "暂时无法打开果幕，请稍后重试。", anchor)
         }
-        showEmbeddedView(view, "guomu")
     }
 
     /**
-     * 果幕 · 设置与账号：先进果幕，再让它把自己的设置页压进导航栈。
+     * 果幕 · 设置与账号：起同样的全屏承载页，并让它开机后直接压进自己的设置页。
      *
      * 果幕原本只有手机形态才暴露设置/账号入口，TV 层没有入口；按统一收口的要求，
      * 这个入口放在红果的开发者模式面板里，页面本身复用果幕现有实现。
      */
     private fun openGuomuSettings(anchor: View?) {
-        openGuomu(EmbeddedApp.GUOMU, anchor)
+        if (!GuomuAccess.isEnabled(this)) {
+            catalogShell = null
+            showCatalog(load = false)
+            return
+        }
         embeddedReturnToDevPanel = true
-        val host = guomuEmbedded ?: return
-        val view = embeddedModuleView ?: return
-        // 引擎首帧还没起来时发过去会被丢掉，等一小会儿再发。
-        view.postDelayed({ host.openSettings() }, 700)
+        runCatching {
+            startActivity(
+                Intent(this, GuomuFlutterActivity::class.java)
+                    .putExtra(GuomuFlutterActivity.EXTRA_START, GuomuFlutterActivity.START_SETTINGS),
+            )
+        }.onFailure {
+            tvTools.info("果幕", "暂时无法打开果幕设置，请稍后再试。", anchor)
+        }
     }
 
     /** Verifies the stored PIN with the remote keypad before an action. */
@@ -6410,6 +6419,12 @@ class MainActivity : ComponentActivity() {
             if (screen == "catalog" && tab != 0 && tab != 8) favoriteMonitor.check()
             if (screen == "player") syncMediaSession()
         } else libraryLoadError?.let(::showLibraryError)
+
+        // 从果幕设置页（独立承载页）回来时，重新落回开发者模式管理窗。
+        if (embeddedReturnToDevPanel && screen != "embedded") {
+            embeddedReturnToDevPanel = false
+            settingsRenderer?.invoke(5)
+        }
     }
 
     override fun onPause() {

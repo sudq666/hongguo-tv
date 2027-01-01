@@ -19,6 +19,31 @@ internal class GuomuFlutterActivity : FlutterActivity() {
     private var deepLinkChannel: MethodChannel? = null
     private var shareChannel: MethodChannel? = null
 
+    /**
+     * 进场后直接打开果幕自己的设置页（开发者模式「果幕 · 设置与账号」用）。
+     * 引擎首帧未起来时通道调用会抛 MissingPluginException，这里做一次重试。
+     */
+    private fun requestSettingsPage(retry: Boolean = true) {
+        val channel = tvChannel ?: return
+        runCatching {
+            channel.invokeMethod(
+                "openSettings",
+                null,
+                object : MethodChannel.Result {
+                    override fun success(result: Any?) = Unit
+
+                    override fun error(code: String, msg: String?, details: Any?) {
+                        if (retry) channel.invokeMethod("openSettings", null)
+                    }
+
+                    override fun notImplemented() {
+                        if (retry) channel.invokeMethod("openSettings", null)
+                    }
+                },
+            )
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -35,6 +60,11 @@ internal class GuomuFlutterActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        }
+
+        if (intent?.getStringExtra(EXTRA_START) == START_SETTINGS) {
+            window.decorView.postDelayed({ requestSettingsPage() }, 1500)
+            window.decorView.postDelayed({ requestSettingsPage(retry = false) }, 4000)
         }
 
         deepLinkChannel = MethodChannel(
@@ -82,5 +112,10 @@ internal class GuomuFlutterActivity : FlutterActivity() {
         deepLinkChannel = null
         shareChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    companion object {
+        internal const val EXTRA_START = "com.hongguotv.nativeapp.EXTRA_START"
+        internal const val START_SETTINGS = "settings"
     }
 }
