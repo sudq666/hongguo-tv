@@ -70,7 +70,11 @@ object UpdateFiles {
                 output.fd.sync()
             }
             if (!verify(partial, update)) throw IOException("安装包校验未通过，请重新下载")
-            if (!partial.renameTo(destination)) throw IOException("无法保存安装包")
+            // Windows 上 renameTo 不能覆盖已存在的目标文件，先删除旧安装包再替换（Android/Linux 可原子覆盖）。
+            if (!partial.renameTo(destination)) {
+                destination.delete()
+                if (!partial.renameTo(destination)) throw IOException("无法保存安装包")
+            }
         } finally { partial.delete() }
     }
 }
@@ -84,7 +88,7 @@ interface AppUpdateSource : java.io.Closeable {
 enum class AppUpdateRoute(val label: String, internal val mirrorHost: String? = null) {
     AUTOMATIC("自动线路"),
     GITHUB("GitHub 直连"),
-    GHFAST("ghfast.top", "ghfast.top"),
+    GHFAST("ghproxy.net", "ghproxy.net"),
     GH_PROXY("gh-proxy.org", "gh-proxy.org");
 
     companion object {
@@ -98,7 +102,10 @@ internal object UpdateDownloadSources {
     private val automaticRoutes = AppUpdateRoute.entries.filter { it != AppUpdateRoute.AUTOMATIC }
 
     fun urls(origin: String, selection: AppUpdateRoute): List<String> =
-        (if (selection == AppUpdateRoute.AUTOMATIC) automaticRoutes else listOf(selection)).map { route ->
+        (if (selection == AppUpdateRoute.AUTOMATIC) {
+            // 自动线路：镜像优先、GitHub 直连兜底（裸网直连通常不可达）。
+ automaticRoutes.sortedBy { it.mirrorHost == null }
+        } else listOf(selection)).map { route ->
             route.mirrorHost?.let { "https://$it/$origin" } ?: origin
         }
 

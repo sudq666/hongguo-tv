@@ -23,7 +23,7 @@ data class AppRelease(
     companion object {
         const val REPO = "sudq666/video-diy"
         const val API = "https://api.github.com/repos/$REPO/releases?per_page=30"
-        val MIRROR_PRESETS = listOf("https://gh-proxy.com/", "https://ghfast.top/")
+        val MIRROR_PRESETS = listOf("https://gh-proxy.org/", "https://gh-proxy.com/")
         private val GITHUB_HOSTS = setOf(
             "github.com",
             "api.github.com",

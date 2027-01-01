@@ -288,7 +288,7 @@ class TvUsabilityTest {
             assertTrue(updateRoute.requestFocus())
             updateRoute.performClick()
             val routePicker = ShadowDialog.getLatestDialog().window!!.decorView
-            val routeLabels = listOf("自动线路，当前已选", "GitHub 直连", "ghfast.top", "gh-proxy.org")
+            val routeLabels = listOf("自动线路，当前已选", "GitHub 直连", "ghproxy.net", "gh-proxy.org")
             routeLabels.forEachIndexed { index, label ->
                 assertEquals(label, routePicker.findViewWithTag<View>("choice-$index").contentDescription)
             }

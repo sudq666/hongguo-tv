@@ -560,7 +560,7 @@ private fun mineActions(navigate: (String) -> Unit, scope: kotlinx.coroutines.Co
             app.iduanju.ui.tv.components.TvTextEntrySpec(
                 title = "更新加速镜像（留空直连 GitHub）",
                 value = up.mirrorPrefix,
-                placeholder = "https://gh-proxy.com/",
+                placeholder = "https://gh-proxy.org/",
                 snippets = app.iduanju.core.update.AppRelease.MIRROR_PRESETS,
             ) { next ->
                 val err = up.setMirrorPrefix(next)

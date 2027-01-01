@@ -68,11 +68,11 @@ internal class PrivateUpdateSource private constructor(
 
     /**
      * 镜像优先、直连兜底（只用于体积很小的 JSON 请求）。
-     *
      * 国内不挂代理直连 GitHub 经常几十 KB/s 甚至直接连不上，所以先把请求发给
-     * gh-proxy.com 这类加速镜像，这条通道失败再退回 api.github.com 直连。
+     * 可用的加速镜像，前一条失败再退回 api.github.com 直连。
+     * 顺序按裸网实测可达性与首字节速度：gh-proxy.org 最稳最快，gh-proxy.com 次之。
      */
-    private val routes = listOf("https://gh-proxy.com/", "")
+    private val routes = listOf("https://gh-proxy.org/", "https://gh-proxy.com/", "")
 
     /** 逐条通道尝试，前一条失败才换下一条；全失败时抛出最后一条的错误。 */
     private fun <T> viaRoutes(
@@ -171,6 +171,8 @@ internal class PrivateUpdateSource private constructor(
     /**
      * 通道清单：资产用浏览器下载直链（github.com/.../releases/download/...），镜像只做前缀；
      * 不经过 api.github.com 的资产接口。自建 CDN 直链有则最优先。
+     * 下载镜像顺序按裸网实测速度：gh-proxy.org 最快，ghproxy.net 次之，gh-proxy.com 最慢兜底，
+     * 最后才是 GitHub 直连（裸网通常不可达，仅留作有代理网络时的兜底）。
      * 仓库公开，镜像与直连均匿名访问；仅在配置了令牌时直连才附带鉴权。
      */
     private fun channels(update: AppUpdate): List<Channel> {
@@ -178,8 +180,9 @@ internal class PrivateUpdateSource private constructor(
         update.mirrorUrl?.let { list += Channel(it, false) }
         val direct = update.assetUrl
             ?: "https://github.com/$owner/$repo/releases/download/${update.tag}/${update.fileName}"
-        list += Channel("https://gh-proxy.com/$direct", false)
+        list += Channel("https://gh-proxy.org/$direct", false)
         list += Channel("https://ghproxy.net/$direct", false)
+        list += Channel("https://gh-proxy.com/$direct", false)
         list += Channel(direct, token.isNotEmpty())
         return list
     }
@@ -199,7 +202,10 @@ internal class PrivateUpdateSource private constructor(
                     part.delete()
                     throw IOException("安装包校验未通过，请重新下载")
                 }
-                if (!part.renameTo(file)) throw IOException("无法保存安装包")
+                if (!part.renameTo(file)) {
+                    file.delete()
+                    if (!part.renameTo(file)) throw IOException("无法保存安装包")
+                }
                 return
             } catch (error: IOException) {
                 if (error.message == "下载已取消") throw error

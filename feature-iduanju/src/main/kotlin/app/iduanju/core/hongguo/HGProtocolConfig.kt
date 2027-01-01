@@ -125,9 +125,9 @@ object HGProtocol {
     private const val STALE_MS = 30 * 60_000L
     private const val FORCE_MIN_MS = 60_000L
     private val URLS = listOf(
-        "https://raw.githubusercontent.com/my-name-is-alan/iDuanJu/main/configs/hongguo-protocol.json",
         "https://cdn.jsdelivr.net/gh/my-name-is-alan/iDuanJu@main/configs/hongguo-protocol.json",
         "https://fastly.jsdelivr.net/gh/my-name-is-alan/iDuanJu@main/configs/hongguo-protocol.json",
+        "https://raw.githubusercontent.com/my-name-is-alan/iDuanJu/main/configs/hongguo-protocol.json",
     )
     @Volatile private var lastAttempt = 0L
     @Volatile private var inFlight = false
