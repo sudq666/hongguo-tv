@@ -1,5 +1,6 @@
 package com.hongguotv.nativeapp
 
+import android.content.Context
 import android.content.Intent
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
@@ -18,6 +19,40 @@ internal class GuomuFlutterActivity : FlutterActivity() {
     private var tvChannel: MethodChannel? = null
     private var deepLinkChannel: MethodChannel? = null
     private var shareChannel: MethodChannel? = null
+
+    /**
+     * 复用宿主预热的果幕引擎：不再每次进入都新建 FlutterEngine 冷启，
+     * 二次进入基本是秒开（旧独立果幕 APK 就是进程常驻所以一点就出）。
+     */
+    override fun provideFlutterEngine(context: Context): FlutterEngine = GuomuEngine.obtain(context)
+
+    /** 引擎归宿主统一管理，承载页销毁时不跟着销毁，下次进入继续复用。 */
+    override fun shouldDestroyEngineWithHost(): Boolean = false
+
+    /**
+     * 复用引擎后，果幕的 Dart 侧仍停在上次的页面；播放直达必须回到果幕首页，
+     * 不能让用户一进来看到上次的设置页或播放页。
+     */
+    private fun requestHome(retry: Boolean = true) {
+        val channel = tvChannel ?: return
+        runCatching {
+            channel.invokeMethod(
+                "goHome",
+                null,
+                object : MethodChannel.Result {
+                    override fun success(result: Any?) = Unit
+
+                    override fun error(code: String, msg: String?, details: Any?) {
+                        if (retry) window.decorView.postDelayed({ requestHome(retry = false) }, 800)
+                    }
+
+                    override fun notImplemented() {
+                        if (retry) window.decorView.postDelayed({ requestHome(retry = false) }, 800)
+                    }
+                },
+            )
+        }
+    }
 
     /**
      * 进场后直接打开果幕自己的设置页（开发者模式「果幕 · 设置与账号」用）。
@@ -63,8 +98,12 @@ internal class GuomuFlutterActivity : FlutterActivity() {
         }
 
         if (intent?.getStringExtra(EXTRA_START) == START_SETTINGS) {
+            window.decorView.post { requestHome(retry = false) }
             window.decorView.postDelayed({ requestSettingsPage() }, 1500)
             window.decorView.postDelayed({ requestSettingsPage(retry = false) }, 4000)
+        } else {
+            // 播放直达：复用引擎后先退回果幕首页，避免停在上次的设置/播放页。
+            window.decorView.post { requestHome() }
         }
 
         deepLinkChannel = MethodChannel(

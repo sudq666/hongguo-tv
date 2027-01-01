@@ -658,6 +658,8 @@ class MainActivity : ComponentActivity() {
             anchor = anchor,
             onChoice = { choice -> openEmbeddedApp(EmbeddedApp.ALL[choice], anchor) },
         )
+        // 用户在选果幕 / i短剧 的这几秒里顺手把果幕引擎预热，选中后直接出界面。
+        window.decorView.postDelayed({ runCatching { GuomuEngine.warm(this) } }, 150)
     }
 
     /** 打开选中的内嵌应用：同 APK 内模块承载，不再拉起独立伴随包。 */
@@ -2914,6 +2916,8 @@ class MainActivity : ComponentActivity() {
                                 "请输入 4 位数字密码",
                                 onOk = {
                                     GuomuAccess.setEnabled(this@MainActivity, true)
+                                    // 用户马上会点开果幕：先把引擎预热，进界面时不用再等冷启动。
+                                    window.decorView.postDelayed({ runCatching { GuomuEngine.warm(this@MainActivity) } }, 300)
                                     catalogShell = null
                                     showCatalog()
                                     tvTools.info("开发者模式", "已解锁，左侧菜单栏已出现「开发者模式」播放入口。", null)

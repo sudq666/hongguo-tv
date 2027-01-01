@@ -34,6 +34,14 @@ void _bindTvSettingsChannel() {
   if (_tvSettingsBound) return;
   _tvSettingsBound = true;
   _tvSettingsChannel.setMethodCallHandler((call) async {
+    if (call.method == 'goHome') {
+      // 宿主复用同一份果幕引擎，再次点「播放直达」时要把导航栈退回果幕首页，
+      // 不能停在上次的设置页或播放页。
+      final navigator = guomuNavigatorKey.currentState;
+      if (navigator == null) return false;
+      navigator.popUntil((route) => route.isFirst);
+      return true;
+    }
     if (call.method != 'openSettings') return null;
     final navigator = guomuNavigatorKey.currentState;
     if (navigator == null) return false;
