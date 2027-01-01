@@ -102,6 +102,7 @@ private fun SourcesMain(
     val autoNext = remember { mutableStateOf(PlayerPrefs.getAutoNext(ctx)) }
     val onInstall: (String) -> Unit = { url -> scope.launch { install(url, host, scope, toast) } }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(TvDimens.spaceXl)) {
+        AdultSection(toast)
         pluginGroups(plugins).forEach { (kind, list) -> KindGroup(kind, list, updates, toast) }
         if (subscriptions.isNotEmpty()) SubscriptionsSection(subscriptions, host, scope, toast)
         AddSection(host, onInstall)
@@ -240,6 +241,67 @@ private fun openSubscriptionPicker(
         }
     }
     host.menu(sub.name.ifEmpty { "订阅详情" }, "按 OK 即可安装或更新对应片源", options)
+}
+
+/** 成人内容（默认隐藏）：总开关 + 视频频道 / 漫画 / 黄果三个分开关，与手机端、iOS SourceGate 口径一致。 */
+@Composable
+private fun AdultSection(toast: app.iduanju.ui.tv.focus.TvToast) {
+    val settings = IdjApp.instance.settings
+    Column {
+        TvGroupHeader("成人内容 · 默认隐藏")
+        TvListGroup {
+            TvListRow(
+                key = "sources:adult:master",
+                title = "显示成人内容（18+）",
+                onClick = {
+                    val on = !settings.adultUnlocked
+                    settings.setAdultGate(app.iduanju.core.adult.AdultGateState(on, on, on, on))
+                    toast.show(if (on) "已开启成人内容，18+ 片源会出现在首页与搜索" else "已隐藏全部 18+ 片源")
+                },
+                icon = TvIcon.HeartOutline,
+                subtitle = "关闭后首页、搜索、找剧与这里的片源列表都不出现 18+ 片源",
+                trailing = { TvToggleSwitch(settings.adultUnlocked) },
+            )
+            if (settings.adultUnlocked) {
+                TvListRow(
+                    key = "sources:adult:channels",
+                    title = "成人视频频道",
+                    onClick = {
+                        settings.adultChannels = !settings.adultChannels
+                        toast.show(if (settings.adultChannels) "已显示成人视频频道" else "已隐藏成人视频频道")
+                    },
+                    icon = TvIcon.Movie,
+                    subtitle = "单独控制成人视频 / 直播频道分类",
+                    zone = "sources:adult",
+                    trailing = { TvToggleSwitch(settings.adultChannels) },
+                )
+                TvListRow(
+                    key = "sources:adult:manga",
+                    title = "成人漫画源",
+                    onClick = {
+                        settings.adultManga = !settings.adultManga
+                        toast.show(if (settings.adultManga) "已显示成人漫画源" else "已隐藏成人漫画源")
+                    },
+                    icon = TvIcon.File,
+                    subtitle = "单独控制成人漫画插件",
+                    zone = "sources:adult",
+                    trailing = { TvToggleSwitch(settings.adultManga) },
+                )
+                TvListRow(
+                    key = "sources:adult:huangguo",
+                    title = "黄果源",
+                    onClick = {
+                        settings.adultHuangguo = !settings.adultHuangguo
+                        toast.show(if (settings.adultHuangguo) "已显示黄果源" else "已隐藏黄果源")
+                    },
+                    icon = TvIcon.Play,
+                    subtitle = "单独控制黄果（含 AI 站）成人片源",
+                    zone = "sources:adult",
+                    trailing = { TvToggleSwitch(settings.adultHuangguo) },
+                )
+            }
+        }
+    }
 }
 
 private fun newestUpdates(
