@@ -5,5 +5,11 @@
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true"/>
-    <domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="true">douyinvod.com</domain><domain includeSubdomains="true">byteicdn.com</domain><domain includeSubdomains="true">byteimg.com</domain></domain-config>
+    <!--
+        不要再加 <domain-config>：系统一旦识别出「按域名分流的安配置」，就会强制要求
+        主机名感知校验；而 i短剧 插件网络用的是自带 ISRG Root X1 的自定义信任管理器，
+        两参 checkServerTrusted 会被驳回（片源刷新报 “Domain specific configurations
+        require that hostname aware checkServerTrusted(...) is used”）。
+        base-config 已经放开明文，这里原有三条 domain-config 属冗余。
+    -->
 </network-security-config>

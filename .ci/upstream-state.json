@@ -1,0 +1,19 @@
+{
+  "upstreams": {
+    "hongguoTV": {
+      "repo": "N3urda/hongguoTV",
+      "role": "宿主（红果TV 原生壳）",
+      "sha": "5dd47cc62c0ae95974e2ce87fe53fa564f501cd4"
+    },
+    "dramora": {
+      "repo": "DearLicy/dramora",
+      "role": "果幕 Flutter 模块（feature-guomu）",
+      "sha": "d06b43c1cce2e6651bfe1c5dc0ab5b1561dfbe6b"
+    },
+    "iDuanJu": {
+      "repo": "my-name-is-alan/iDuanJu",
+      "role": "i短剧模块（feature-iduanju）",
+      "sha": "4c0c2cb89a3bc6bfc0f041cfbfdacc059845cee7"
+    }
+  }
+}

@@ -28,10 +28,25 @@ fun updateValue(env: String, key: String): String =
 fun signingValue(env: String, key: String): String? =
     System.getenv(env) ?: signingProperties.getProperty(key)
 
+// 发行 ABI 白名单：默认只出电视盒子要用的 arm64-v8a / armeabi-v7a。
+// 雷电9 等 x86_64 模拟器测试包用 -PtvAbis=x86_64 单独构建，不进正式发行包。
+val tvAbis: List<String> =
+    (providers.gradleProperty("tvAbis").getOrNull() ?: "arm64-v8a,armeabi-v7a")
+        .split(",").map { it.trim() }.filter { it.isNotEmpty() }
+
+// AGP 8.11 默认 NDK 与已装 NDK 不一致时会静默跳过 .so 符号剥离，
+// 导致 release 包把 157MB/ABI 的未剥离 libflutter.so 原样打进去。
+val ndkVersionPin: String =
+    (System.getenv("HONGGUOTV_NDK_VERSION")
+        ?: providers.gradleProperty("ndkVersion").getOrNull()
+        ?: "28.2.13676358").trim()
+
 android {
     namespace = "com.hongguotv.nativeapp"
     compileSdk = 36
+    ndkVersion = ndkVersionPin
     defaultConfig {
+        ndk { abiFilters += tvAbis }
         applicationId = "com.hongguotv.nativeapp"
         testInstrumentationRunner = "com.hongguotv.nativeapp.LivePlaybackInstrumentation"
         manifestPlaceholders["appLabel"] = "红果TV"
@@ -90,6 +105,7 @@ android {
         getByName("release") {
             signingConfig = signingConfigs.getByName("delivery")
             isMinifyEnabled = true
+            isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

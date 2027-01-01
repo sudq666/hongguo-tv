@@ -2767,11 +2767,26 @@ class MainActivity : Activity() {
                 4 -> {
                     lateinit var about: TextView
                     about = setting("关于红果TV") {
-                        tvTools.info("关于红果TV", "红果TV · 非官方客户端\n基于 N3urda/hongguoTV\n功能同步：tsukiyo-zero/hongguoTV\n版本：${BuildConfig.VERSION_NAME}\n项目：https://github.com/N3urda/hongguoTV\n\n本应用与红果官方无隶属关系。", about)
+                        tvTools.info("关于红果TV", "红果TV · 非官方客户端\n版本：${BuildConfig.VERSION_NAME}\n项目：https://github.com/sudq666/hongguo-tv\n\n本应用与红果官方无隶属关系。", about)
                     }
                     lateinit var license: TextView
                     license = setting("开源许可") {
-                        tvTools.info("开源许可", "本原生版以 GPL-3.0 发布。\n内容协议与加密处理移植自 drpys（22261ad）。\nAndroidX Media3 / OkHttp：Apache-2.0\nKotlin：Apache-2.0\nBouncy Castle：MIT\n完整源码和许可证见 GitHub：N3urda/hongguoTV。", license)
+                        tvTools.info("开源许可", "本原生版以 GPL-3.0 发布。\n内容协议与加密处理移植自 drpys（22261ad）。\nAndroidX Media3 / OkHttp：Apache-2.0\nKotlin：Apache-2.0\nBouncy Castle：MIT\n完整源码和许可证见 GitHub：sudq666/hongguo-tv。", license)
+                    }
+                    // 开发者模式入口：未解锁时只在「关于应用」里输密码，解锁后左侧菜单栏才出现独立入口。
+                    if (!GuomuAccess.isEnabled(this@MainActivity)) {
+                        setting("开发者模式  ·  输入密码进入") {
+                            askGuomuPin(
+                                "开发者模式",
+                                "请输入 4 位数字密码（出厂初始密码 9527）",
+                                onOk = {
+                                    GuomuAccess.setEnabled(this@MainActivity, true)
+                                    catalogShell = null
+                                    showCatalog()
+                                    tvTools.info("开发者模式", "已解锁，左侧菜单栏已出现「开发者模式」。", null)
+                                },
+                            )
+                        }
                     }
                 }
                 5 -> {

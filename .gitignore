@@ -28,3 +28,7 @@ key.properties
 .ios/
 android_app_legacy/
 
+# 本地产物与构建日志
+/dist/
+build-*.log
+

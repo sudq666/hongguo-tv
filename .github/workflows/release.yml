@@ -1,0 +1,149 @@
+name: release
+
+# 自用发行线：只出 Android TV 包（arm64-v8a + armeabi-v7a），签名后发 Release，
+# 同时生成 update.json 供应用内在线升级读取（镜像优先见 AppUpdates.kt）。
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "版本名，如 0.1.02（tag 会是 v0.1.02）"
+        required: true
+      version_code:
+        description: "versionCode，整数，必须大于上一版（0.1.01 为 1000001）"
+        required: true
+      notes:
+        description: "发行说明（可空）"
+        required: false
+        default: ""
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.47.7"
+  HONGGUOTV_NDK_VERSION: "28.2.13676358"
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: 安装 SDK / NDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;${HONGGUOTV_NDK_VERSION}"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: 构建果幕 Flutter AAR
+        working-directory: feature-guomu
+        run: |
+          flutter pub get
+          flutter build aar --release --no-debug --no-profile
+
+      - name: 还原签名材料
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p signing
+          printf '%s' "$KEYSTORE_B64" | base64 -d > signing/app-release.jks
+          {
+            echo "storeFile=signing/app-release.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: 解析版本
+        id: v
+        env:
+          IN_NAME: ${{ inputs.version_name }}
+          IN_CODE: ${{ inputs.version_code }}
+        run: |
+          set -euo pipefail
+          if [ -n "${IN_NAME:-}" ]; then
+            NAME="$IN_NAME"; CODE="$IN_CODE"
+          else
+            NAME="${GITHUB_REF_NAME#v}"; CODE=""
+          fi
+          if [ -z "$CODE" ]; then
+            # 0.1.02 -> 1000102；保证只增不减
+            CODE=$(python3 -c "import sys;m,n,p=(int(x) for x in '${NAME}'.split('.'));print(1000000+m*10000+n*100+p)")
+          fi
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+
+      - name: 编译 release APK
+        env:
+          HONGGUOTV_VERSION_NAME: ${{ steps.v.outputs.name }}
+          HONGGUOTV_VERSION_CODE: ${{ steps.v.outputs.code }}
+        run: ./gradlew :app:assembleRelease --console=plain
+
+      - name: 生成 update.json 与资产名
+        env:
+          VNAME: ${{ steps.v.outputs.name }}
+          VCODE: ${{ steps.v.outputs.code }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          APK=app/build/platform/outputs/apk/release/app-release.apk
+          ASSET="hongguo-tv-${VNAME}-arm64-v7a.apk"
+          cp "$APK" "$ASSET"
+          SHA=$(sha256sum "$ASSET" | cut -d' ' -f1)
+          SIZE=$(stat -c %s "$ASSET")
+          python3 - "$ASSET" <<'PY'
+          import json, os, sys
+          asset = sys.argv[1]
+          data = {
+              "schema": 1,
+              "packageName": "com.hongguotv.nativeapp",
+              "versionCode": int(os.environ["VCODE"]),
+              "versionName": os.environ["VNAME"],
+              "minSdk": 24,
+              "tag": "v" + os.environ["VNAME"],
+              "apk": {
+                  "name": asset,
+                  "size": os.path.getsize(asset),
+                  "sha256": __import__("hashlib").sha256(open(asset, "rb").read()).hexdigest(),
+              },
+              "notes": os.environ.get("NOTES", "") or ("红果TV " + os.environ["VNAME"]),
+          }
+          json.dump(data, open("update.json", "w"), ensure_ascii=False, indent=2)
+          print(json.dumps(data, ensure_ascii=False))
+          PY
+          echo "ASSET=$ASSET" >> "$GITHUB_ENV"
+
+      - name: 发布 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.name }}
+          name: v${{ steps.v.outputs.name }}
+          body: ${{ inputs.notes }}
+          files: |
+            ${{ env.ASSET }}
+            update.json
+          fail_on_unmatched_files: true

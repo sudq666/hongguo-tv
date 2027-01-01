@@ -20,9 +20,10 @@ data class AppUpdate(val versionCode: Long, val versionName: String, val minSdk:
     fun newerThan(installed: Long, sdk: Int) = versionCode > installed && minSdk <= sdk
     val downloadUrl get() = "$RELEASES/download/$tag/$fileName"
     companion object {
-        const val REPOSITORY = "N3urda/hongguoTV"
+        // 自用发行线：升级源已切到新仓 Release，不再跟随上游 N3urda/hongguoTV。
+        const val REPOSITORY = "sudq666/hongguo-tv"
         const val RELEASES = "https://github.com/$REPOSITORY/releases"
-        const val MAX_APK_BYTES = 80L * 1024 * 1024
+        const val MAX_APK_BYTES = 120L * 1024 * 1024
         fun parse(json: String, sdk: Int = 21): AppUpdate {
             val o = JSONObject(json)
             require(o.getInt("schema") == 1 && o.getString("packageName") == "com.hongguotv.nativeapp") { "更新信息不匹配" }
@@ -32,8 +33,10 @@ data class AppUpdate(val versionCode: Long, val versionName: String, val minSdk:
                 o.getString("tag"), apk.getString("name"), apk.getLong("size"), apk.getString("sha256").lowercase(), o.optString("notes").take(1500))
             require(update.versionCode in 1..Int.MAX_VALUE.toLong() && update.minSdk in 21..100)
             require(update.versionName.matches(Regex("[0-9][0-9A-Za-z.+-]{0,63}")))
-            require(update.tag.matches(Regex("kotlin-v[0-9][0-9A-Za-z.+-]{0,80}")))
-            require(update.fileName.matches(Regex("hongguotv-kotlin-[0-9][0-9A-Za-z.+-]{0,80}-android[568]\\.apk")))
+            // 新仓发行标签/文件名自定（如 v0.1.01 / hongguo-tv-0.1.01-arm64-v7a.apk），
+            // 不再受上游 kotlin-v* / hongguotv-kotlin-* 命名束缚。
+            require(update.tag.matches(Regex("[0-9A-Za-z.+-]{1,80}")))
+            require(update.fileName.matches(Regex("[0-9A-Za-z.+-]{1,80}\\.apk")))
             if (platform != null) require(update.fileName.endsWith("-android6.apk"))
             require(update.size in 1..MAX_APK_BYTES && update.sha256.matches(Regex("[0-9a-f]{64}")))
             return update

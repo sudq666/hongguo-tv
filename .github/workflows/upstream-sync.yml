@@ -1,0 +1,96 @@
+name: upstream-sync
+
+# 上游跟随：每月 1 日自动检查一次 + 支持手动触发。
+# 三条上游都被深度改造过（宿主换包名/删端、果幕改 AAR、i短剧裁模块），
+# 所以这里不做盲目覆盖式合并：只比对基线、列出变更清单、开 issue 交人工复核，
+# 复核通过后再由 release.yml 出新包（先模拟器+真机验证，再发 Release）。
+on:
+  schedule:
+    - cron: "0 3 1 * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "忽略基线、强制重新检查"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 比对三条上游基线
+        id: diff
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          STATE=.ci/upstream-state.json
+          [ -f "$STATE" ] || echo '{"upstreams":{}}' > "$STATE"
+          python3 - <<'PY' > report.md
+          import json, os, subprocess, urllib.request
+
+          state = json.load(open(".ci/upstream-state.json"))
+          ups = state.setdefault("upstreams", {})
+          lines, changed = [], False
+          for name, info in ups.items():
+              repo, short = info["repo"], info.get("sha", "")
+              api = f"https://api.github.com/repos/{repo}/commits?per_page=1"
+              req = urllib.request.Request(api, headers={"User-Agent": "hongguo-tv-ci"})
+              latest = json.load(urllib.request.urlopen(req, timeout=30))[0]
+              sha = latest["sha"]
+              if sha == short and not os.environ.get("FORCE"):
+                  lines.append(f"- {name}（{repo}）：无变化 `{sha[:7]}`")
+                  continue
+              changed = True
+              info["sha"] = sha
+              cmp = f"https://api.github.com/repos/{repo}/compare/{short}...{sha}" if short else ""
+              commits = []
+              if cmp:
+                  try:
+                      r = urllib.request.Request(cmp, headers={"User-Agent": "hongguo-tv-ci"})
+                      data = json.load(urllib.request.urlopen(r, timeout=30))
+                      commits = [f"  - `{c['sha'][:7]}` {c['commit']['message'].splitlines()[0]}"
+                                 for c in data.get("commits", [])[:20]]
+                  except Exception as e:  # noqa: BLE001
+                      commits = [f"  - （比对失败：{e}）"]
+              lines.append(f"- {name}（{repo}）：`{short[:7] or '新'} → {sha[:7]}`")
+              lines.extend(commits)
+          print("\n".join(lines))
+          open(".ci/upstream-state.json", "w").write(json.dumps(state, indent=2, ensure_ascii=False) + "\n")
+          open("changed.txt", "w").write("1" if changed else "0")
+          PY
+          echo "changed=$(cat changed.txt)" >> "$GITHUB_OUTPUT"
+          cat report.md
+
+      - name: 有上游变更则人工复核工单
+        if: steps.diff.outputs.changed == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TITLE="上游更新待同步（$(date -u +%Y-%m-%d)）"
+          EXIST=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number' || true)
+          BODY=$(printf '%s\n\n> 三上游均已深度改造，禁止盲合；逐条确认后再触发 release 工作流。\n' "$(cat report.md)")
+          if [ -n "${EXIST:-}" ]; then
+            gh issue comment "$EXIST" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY"
+          fi
+
+      - name: 回写基线
+        if: steps.diff.outputs.changed == '1'
+        run: |
+          set -euo pipefail
+          git config user.name "hongguo-tv-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add .ci/upstream-state.json
+          git diff --cached --quiet || git commit -m "chore(ci): 上游基线更新 $(date -u +%F)"
+          git push

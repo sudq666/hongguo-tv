@@ -419,11 +419,10 @@ private fun DanmakuSettingsCard(
 @Composable
 private fun UpdateInterfaceCard(actions: MineActions) {
     Column {
-        TvGroupHeader("更新与界面")
+        TvGroupHeader("版本")
         TvListGroup(Modifier.fillMaxWidth()) {
-            TvListRow("mine:row:update", "检查更新", actions.onUpdate, icon = TvIcon.Refresh, subtitle = "当前版本", trailing = { TextTrailing(BuildConfig.VERSION_NAME) })
-            TvListRow("mine:row:auto-update", "自动检测更新", actions.onToggleAutoUpdate, icon = TvIcon.Refresh, subtitle = "启动时自动检查 GitHub 新版本", trailing = { TvToggleSwitch(IdjApp.instance.updater.autoCheckEnabled) })
-            TvListRow("mine:row:update-mirror", "更新加速镜像", actions.onUpdateMirror, icon = TvIcon.CloudUpload, subtitle = "国内更新可填 https://gh-proxy.com/", trailing = { TextTrailing(IdjApp.instance.updater.mirrorLabel) })
+            // 内嵌进红果TV 后由宿主统一发版升级，这里不再单独检测/下载 i短剧 安装包。
+            TvListRow("mine:row:version", "当前版本", {}, icon = TvIcon.Refresh, subtitle = "随红果TV 统一更新", trailing = { TextTrailing(BuildConfig.VERSION_NAME) })
         }
     }
 }

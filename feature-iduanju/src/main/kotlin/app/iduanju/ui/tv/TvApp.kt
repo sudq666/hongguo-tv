@@ -58,15 +58,11 @@ fun TvApp(activity: TvActivity) {
     val tab = rememberTabState(nav)
     val exit = remember { TvExitGuard(activity, toast) }
     val dispatcher = remember(registry, hooks, overlays) { TvKeyDispatcher(registry, hooks, { overlays.top?.onKey }) { TvFocusEngine.focusContent(registry) } }
-    val updater = app.iduanju.IdjApp.instance.updater
     val back: () -> Unit = {
         // 域名授权确认框优先接管返回键：返回即拒绝，解除阻塞等待。
         val authPending = app.iduanju.ui.components.DomainAuthHost.pending
         if (authPending != null) {
             authPending.finish(app.iduanju.ui.components.DomainAuthHost.Decision.DENY)
-        } else if (updater.offer != null) {
-            // 顶层更新弹窗优先接管返回键（下载中也允许退出）。
-            updater.onBackRequest()
         } else when {
             overlays.closeTop() -> Unit
             hooks.pageBack?.invoke() == true -> Unit
@@ -85,28 +81,7 @@ fun TvApp(activity: TvActivity) {
     SideEffect { activity.onBackKey = { dispatcher.preview(it, back) } }
     DisposableEffect(activity) { onDispose { activity.onBackKey = null } }
     LaunchedEffect(tab.route) { exit.reset() }
-    LaunchedEffect(Unit) { updater.autoCheck() }
-    // 更新弹窗走主树 TvOverlayHost 弹层，按钮纳入 TV 焦点体系（可聚焦、有高亮环），不再用独立 Dialog。
-    val updateLayer = remember { mutableStateOf<TvOverlay?>(null) }
-    LaunchedEffect(updater.offer) {
-        val current = updateLayer.value
-        if (updater.offer != null) {
-            if (current == null) {
-                val layer = overlays.open(
-                    TvOverlaySpec(
-                        title = app.iduanju.update.updaterDialogTitle(updater),
-                        subtitle = app.iduanju.update.updaterDialogSubtitle(updater),
-                        variant = TvOverlayVariant.Center,
-                        autofocusKey = "update:cancel",
-                    ) { app.iduanju.update.TvUpdatePanel(updater) },
-                )
-                updateLayer.value = layer
-            }
-        } else {
-            if (current != null) overlays.close(current)
-            updateLayer.value = null
-        }
-    }
+    // 内嵌进红果TV 后不再自带联网自更新：升级统一由宿主发行线（新仓 Release）负责。
     // 域名授权确认框走主树 TvOverlayHost 弹层，按钮纳入 TV 焦点体系（可聚焦、有高亮环），不再用独立 Dialog。
     val authLayer = remember { mutableStateOf<TvOverlay?>(null) }
     LaunchedEffect(app.iduanju.ui.components.DomainAuthHost.pending) {
