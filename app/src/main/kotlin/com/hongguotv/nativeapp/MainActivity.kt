@@ -53,6 +53,8 @@ class MainActivity : ComponentActivity() {
     private var embeddedModuleView: View? = null
     /** 内嵌在红果主窗口里的模块标识："iduanju" / "guomu"；null 表示没在显示。 */
     private var embeddedKind: String? = null
+    /** 从开发者模式管理窗（设置/订阅/账号）进入的内嵌页：退出后回到管理窗；播放直达则回宿主目录。 */
+    private var embeddedReturnToDevPanel = false
     private var guomuEmbedded: GuomuEmbedded? = null
     private var guomuStatusPainter: (() -> Unit)? = null
     private var pendingBackdropAnchor: View? = null
@@ -640,15 +642,22 @@ class MainActivity : ComponentActivity() {
     private fun rounded(color: Int, border: Int = Color.TRANSPARENT) =
         TvStyle.shape(this, color, border)
 
-    /** 侧栏「开发者模式」：进入开发者模式面板（果幕/i短剧入口、设置与改密）。 */
+    /**
+     * 侧栏「开发者模式」：纯播放直达，只列果幕 / i短剧 两个播放入口；
+     * 设置、订阅、账号、改密等管理项在「关于应用」里的开发者模式管理窗，不在此混排。
+     */
     private fun showDeveloperChooser(anchor: View?) {
         if (!GuomuAccess.isEnabled(this)) {
             catalogShell = null
             showCatalog(load = false)
             return
         }
-        switchTab(6)
-        settingsRenderer?.invoke(5)
+        tvTools.choose(
+            title = "开发者模式",
+            labels = EmbeddedApp.ALL.map { it.label },
+            anchor = anchor,
+            onChoice = { choice -> openEmbeddedApp(EmbeddedApp.ALL[choice], anchor) },
+        )
     }
 
     /** 打开选中的内嵌应用：同 APK 内模块承载，不再拉起独立伴随包。 */
@@ -658,6 +667,7 @@ class MainActivity : ComponentActivity() {
             showCatalog(load = false)
             return
         }
+        embeddedReturnToDevPanel = false
         when (app.key) {
             "iduanju" -> openIduanju(app, anchor)
             "guomu" -> openGuomu(app, anchor)
@@ -683,6 +693,8 @@ class MainActivity : ComponentActivity() {
             showCatalog(load = false)
             return
         }
+        // 带起点（sources/settings）= 管理窗进来；null = 播放直达。
+        embeddedReturnToDevPanel = start != null
         val view = runCatching {
             app.iduanju.ui.tv.TvModule.createView(this, embeddedHost, start)
         }.getOrNull()
@@ -694,33 +706,25 @@ class MainActivity : ComponentActivity() {
         showEmbeddedView(view, "iduanju")
     }
 
-    /** 把内嵌模块的视图挂进红果侧栏右侧的内容区（i短剧 与 果幕 共用）。 */
+    /**
+     * 把内嵌模块的视图全屏挂进主窗口（i短剧 与 果幕 共用）：
+     * 播放/管理界面都覆盖整面、隐藏宿主侧栏，返回键由模块内部处理，退出后回到宿主目录。
+     */
     private fun showEmbeddedView(view: View, kind: String) {
         invalidatePage()
         screen = "embedded"
         embeddedKind = kind
-        val shell = catalogShell?.takeIf { it.parent === root } ?: CatalogShell(
-            this,
-            phone = { anchorView -> phoneConsole.show(anchorView) },
-            developer = { anchorView -> showDeveloperChooser(anchorView) },
-            guomuEnabled = GuomuAccess.isEnabled(this),
-        ) { next -> switchTab(next) }.also {
-            root.removeAllViews()
-            root.background = TvBackdrop(this)
-            root.addView(it, FrameLayout.LayoutParams(-1, -1))
-            catalogShell = it
-        }
-        shell.clearBody()
-        shell.select(tab)
+        catalogShell = null
         nav.clear()
-        nav.addAll(shell.navigation)
-        // 内容区直接挂在 root 上、左侧让出侧栏宽度：
+        root.removeAllViews()
+        root.background = TvBackdrop(this)
+        // 内容区直接挂在 root 上铺满整面：
         // 走 LinearLayout 的 weight 会让子布局拿到无限高约束，Compose 的纵向滚动会直接抛错。
         val contentFrame = FrameLayout(this).apply {
             setPadding(0, 0, 0, 0)
             addView(view, FrameLayout.LayoutParams(-1, -1))
         }
-        root.addView(contentFrame, FrameLayout.LayoutParams(-1, -1).apply { leftMargin = dp(RAIL_WIDTH_DP) })
+        root.addView(contentFrame, FrameLayout.LayoutParams(-1, -1))
         embeddedModuleView = contentFrame
         view.post { view.requestFocus() }
     }
@@ -739,11 +743,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** 退出内嵌模块：回到开发者模式面板（不退出红果，也不丢解锁态）。 */
+    /** 退出内嵌模块：管理页回开发者模式管理窗，播放直达回宿主目录（不退出红果，也不丢解锁态）。 */
     private fun closeEmbeddedModule() {
         val leaving = embeddedKind
+        val returnToPanel = embeddedReturnToDevPanel
         embeddedKind = null
         embeddedModuleView = null
+        embeddedReturnToDevPanel = false
         app.iduanju.ui.tv.TvBackBridge.clear()
         if (leaving == "guomu") {
             val host = guomuEmbedded
@@ -753,7 +759,7 @@ class MainActivity : ComponentActivity() {
         screen = "catalog"
         catalogShell = null
         showCatalog(load = false)
-        settingsRenderer?.invoke(5)
+        if (returnToPanel) settingsRenderer?.invoke(5)
     }
 
     /** 果幕：Flutter module 内嵌进红果主窗口；实在起不来才回落到独立承载页。 */
@@ -784,6 +790,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun openGuomuSettings(anchor: View?) {
         openGuomu(EmbeddedApp.GUOMU, anchor)
+        embeddedReturnToDevPanel = true
         val host = guomuEmbedded ?: return
         val view = embeddedModuleView ?: return
         // 引擎首帧还没起来时发过去会被丢掉，等一小会儿再发。
@@ -2890,7 +2897,8 @@ class MainActivity : ComponentActivity() {
                     license = setting("开源许可") {
                         tvTools.info("开源许可", "本原生版以 GPL-3.0 发布。\n内容协议与加密处理移植自 drpys（22261ad）。\nAndroidX Media3 / OkHttp：Apache-2.0\nKotlin：Apache-2.0\nBouncy Castle：MIT\n完整源码和许可证见 GitHub：sudq666/hongguo-tv。", license)
                     }
-                    // 开发者模式入口：未解锁时只在「关于应用」里输密码，解锁后左侧菜单栏才出现独立入口。
+                    // 开发者模式：未解锁时先在「关于应用」里输密码；解锁后这里进入管理窗（设置/订阅/账号/改密），
+                    // 播放直达由左侧菜单「开发者模式」提供。
                     if (!GuomuAccess.isEnabled(this@MainActivity)) {
                         setting("开发者模式  ·  输入密码进入") {
                             askGuomuPin(
@@ -2900,26 +2908,37 @@ class MainActivity : ComponentActivity() {
                                     GuomuAccess.setEnabled(this@MainActivity, true)
                                     catalogShell = null
                                     showCatalog()
-                                    tvTools.info("开发者模式", "已解锁，左侧菜单栏已出现「开发者模式」。", null)
+                                    tvTools.info("开发者模式", "已解锁，左侧菜单栏已出现「开发者模式」播放入口。", null)
                                 },
                             )
+                        }
+                    } else {
+                        setting("开发者模式  ·  管理") {
+                            settingsRenderer?.invoke(5)
                         }
                     }
                 }
                 5 -> {
-                    content.addView(text("开发者模式内含果幕、i短剧两个内嵌应用；退出红果后需重新输入密码。", 14f, muted).apply {
+                    content.addView(text("开发者模式管理：果幕、i短剧 的设置、订阅与账号；播放直达请在左侧菜单「开发者模式」选择。退出红果后需重新输入密码。", 14f, muted).apply {
                         setPadding(0, 0, 0, dp(12))
                     })
-                    EmbeddedApp.ALL.forEach { app ->
-                        setting(app.label) { openEmbeddedApp(app, null) }
-                    }
                     // 果幕 自己的设置与账号并入这里：直接打开果幕现成的设置页（不另写一套 UI）。
                     setting("果幕 · 设置与账号") { openGuomuSettings(null) }
                     // i短剧 的设置与订阅统一收口在这里：点开直达对应界面，i短剧 内不再保留自己的设置页与密码门禁。
                     setting("i短剧 · 片源与订阅") { openIduanjuAt("sources", null) }
                     setting("i短剧 · 设置与同步") { openIduanjuAt("settings", null) }
+                    // 模块随宿主内置，无独立安装/更新入口；这里只展示版本与内置状态。
                     val statusView = text("", 13f, muted).apply {
                         setPadding(dp(4), dp(2), dp(4), dp(4))
+                    }
+                    setting("安装与更新  ·  状态") {
+                        tvTools.info(
+                            "安装与更新",
+                            "应用版本：${BuildConfig.VERSION_NAME}\n" +
+                                EmbeddedApp.ALL.joinToString("\n") { "${it.label}：已内置（随宿主更新）" } +
+                                "\n\n模块无独立安装/更新入口，跟随红果TV在线升级。",
+                            null,
+                        )
                     }
                     fun paintDevStatus() {
                         statusView.text = EmbeddedApp.ALL.joinToString("　") { "${it.label}：已内置" }
