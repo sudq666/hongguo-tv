@@ -633,21 +633,15 @@ class MainActivity : Activity() {
     private fun rounded(color: Int, border: Int = Color.TRANSPARENT) =
         TvStyle.shape(this, color, border)
 
-    /** 侧栏「开发者模式」：弹出果幕 / i短剧选择框。 */
+    /** 侧栏「开发者模式」：进入开发者模式面板（果幕/i短剧入口、设置与改密）。 */
     private fun showDeveloperChooser(anchor: View?) {
         if (!GuomuAccess.isEnabled(this)) {
             catalogShell = null
             showCatalog(load = false)
             return
         }
-        tvTools.choose(
-            title = "开发者模式",
-            labels = EmbeddedApp.ALL.map { it.label },
-            anchor = anchor,
-            onChoice = { index ->
-                EmbeddedApp.ALL.getOrNull(index)?.let { openEmbeddedApp(it, anchor) }
-            },
-        )
+        switchTab(6)
+        settingsRenderer?.invoke(5)
     }
 
     /** 打开选中的内嵌应用：同 APK 内模块承载，不再拉起独立伴随包。 */
@@ -2778,26 +2772,6 @@ class MainActivity : Activity() {
                     lateinit var license: TextView
                     license = setting("开源许可") {
                         tvTools.info("开源许可", "本原生版以 GPL-3.0 发布。\n内容协议与加密处理移植自 drpys（22261ad）。\nAndroidX Media3 / OkHttp：Apache-2.0\nKotlin：Apache-2.0\nBouncy Castle：MIT\n完整源码和许可证见 GitHub：N3urda/hongguoTV。", license)
-                    }
-                    setting("开发者模式") {
-                        if (GuomuAccess.isEnabled(this)) {
-                            renderPanel(5, true)
-                            return@setting
-                        }
-                        if (GuomuAccess.hasPin(this)) {
-                            askGuomuPin("开发者模式", "请输入 4 位数字密码", onOk = {
-                                GuomuAccess.setEnabled(this, true)
-                                // 解锁后侧栏要补出「开发者模式」入口：清掉缓存壳，下次进目录重建侧栏。
-                                catalogShell = null
-                                renderPanel(5, true)
-                            })
-                        } else {
-                            createGuomuPin("设置开发者模式密码", "首次使用，请设置 4 位数字密码", onCreated = {
-                                GuomuAccess.setEnabled(this, true)
-                                catalogShell = null
-                                renderPanel(5, true)
-                            })
-                        }
                     }
                 }
                 5 -> {
