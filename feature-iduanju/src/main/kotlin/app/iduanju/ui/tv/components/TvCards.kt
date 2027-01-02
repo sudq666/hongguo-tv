@@ -36,6 +36,7 @@ import app.iduanju.data.WatchProgress
 import app.iduanju.data.Catalog
 import app.iduanju.ui.home.HomeFmt
 import app.iduanju.ui.theme.IdjThemeColors
+import app.iduanju.ui.tv.focus.TvFocusRing
 import app.iduanju.ui.tv.focus.tvFocus
 import app.iduanju.ui.tv.theme.TvDimens
 import coil.compose.AsyncImage
@@ -62,7 +63,7 @@ fun TvPosterCard(
     val focus = tvFocus(key = key, onClick = {
         Catalog.rememberPreview(series.seriesId, series.title, series.cover)
         onClick()
-    }, shape = PosterShape, zone = zone)
+    }, shape = PosterShape, zone = zone, ring = TvFocusRing.Card)
     val c = IdjThemeColors
     Column(focus.modifier.then(modifier).width(width)) {
         Box(Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(PosterShape).background(c.elevated).border(1.dp, c.cardBorder, PosterShape)) {
@@ -159,7 +160,7 @@ fun TvProgressBar(ratio: Float, modifier: Modifier = Modifier) {
 @Composable
 fun TvContinueCard(progress: WatchProgress, key: String, onClick: () -> Unit, modifier: Modifier = Modifier, zone: String? = null) {
     val c = IdjThemeColors
-    val focus = tvFocus(key = key, onClick = onClick, shape = WideShape, zone = zone)
+    val focus = tvFocus(key = key, onClick = onClick, shape = WideShape, zone = zone, ring = TvFocusRing.Card)
     val ratio = progress.fraction
     Box(focus.modifier.then(modifier).width(TvDimens.wideCardWidth).aspectRatio(16f / 9f).clip(WideShape).background(c.elevated).border(1.dp, c.cardBorder, WideShape)) {
         val cover = progress.cover.ifEmpty { Catalog.peekCover(progress.seriesId) }

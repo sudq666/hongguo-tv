@@ -15,6 +15,9 @@ Color get kTvSurface =>
     HgPalette.isDark ? const Color(0x0EFFFFFF) : const Color(0x0D000000);
 Color get kTvSurfaceHigh =>
     HgPalette.isDark ? const Color(0x1AFFFFFF) : const Color(0x14000000);
+// 弹窗底：和宿主弹层同一块玻璃（深色 80% 墨、浅色 94% 白）。
+// 弹窗不能沿用面板薄膜，否则后面的页面内容会透上来，看着既不像弹窗也不跟主题。
+Color get kTvModal => HgPalette.modalFill;
 // 主题色/副色不写死：跟宿主「外观」里当前生效的强调色，见 HgPalette。
 Color get kTvOrange => HgPalette.accent;
 Color get kTvOrangeSoft => HgPalette.accent2;
@@ -24,6 +27,10 @@ Color get kTvMuted =>
     HgPalette.isDark ? const Color(0xFF94A3C4) : const Color(0xFF5B6B8C);
 Color get kTvLine =>
     HgPalette.isDark ? const Color(0x1FFFFFFF) : const Color(0x14000000);
+// 焦点块上的字：与宿主 TvStyle.onAccent 同一个深墨色，主题色亮块上永远用它，不用白字。
+const Color kTvOnAccent = Color(0xFF04121A);
+// 焦点柔光强度：深色 .30 / 浅色 .22，和宿主 6dp halo 一致。
+double get kTvGlow => HgPalette.isDark ? 0.30 : 0.22;
 
 /// 半透薄膜叠加：深色叠白，浅色叠黑（透明度减半，避免在浅壁上发脏）。
 Color kTvFilm(double alpha) => HgPalette.isDark
@@ -206,15 +213,17 @@ class TvPosterCard extends StatelessWidget {
               color: focused ? kTvSurfaceHigh : Colors.transparent,
               borderRadius: BorderRadius.circular(15),
               border: Border.all(
-                color: focused ? kTvOrange : Colors.transparent,
-                width: 2,
+                color: focused
+                    ? kTvOrange.withValues(alpha: 0.80)
+                    : Colors.transparent,
+                width: 2.5,
               ),
               boxShadow: focused
                   ? [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.55),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
+                        color: kTvOrange.withValues(alpha: kTvGlow * 0.75),
+                        blurRadius: 16,
+                        spreadRadius: 2,
                       ),
                     ]
                   : const [],
@@ -271,15 +280,15 @@ class TvPosterCard extends StatelessWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: badge == '原创'
-                                    ? kTvOrange
-                                    : const Color(0xFFE53935),
+                                // 角标一律红底白字（原创 / 热播同款），不跟主题色走：
+                                // 主题色选到「白 / 玻璃」时会变成白底白字，整条角标看不见。
+                                color: const Color(0xFFE53935),
                                 borderRadius: BorderRadius.circular(5),
                               ),
                               child: Text(
                                 badge,
-                                style: TextStyle(
-                                  color: kTvText,
+                                style: const TextStyle(
+                                  color: Colors.white,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
                                   height: 1.2,
@@ -377,38 +386,43 @@ class TvActionButton extends StatelessWidget {
       focusNode: focusNode,
       onTap: onTap,
       builder: (context, focused) {
-        // 主按钮：主题色渐变实底 + 深墨字（对齐宿主焦点态）；次按钮薄膜。
-        final fg = primary ? const Color(0xFF04121A) : kTvText;
+        // 焦点语言对齐宿主：未聚焦是淡底薄边，聚焦整块点亮成主题色渐变 + 深墨字 + 同色柔光。
+        final lit = primary || focused;
+        final fg = focused ? kTvOnAccent : (primary ? kTvOrange : kTvText);
         return AnimatedScale(
-          scale: focused ? 1.055 : 1,
+          scale: focused ? 1.04 : 1,
           duration: const Duration(milliseconds: 130),
           curve: Curves.easeOutCubic,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 130),
             padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
             decoration: BoxDecoration(
-              gradient: primary
+              gradient: lit
                   ? LinearGradient(
-                      colors: [kTvOrange, kTvOrangeSoft],
+                      colors: focused
+                          ? [kTvOrange, kTvOrangeSoft]
+                          : [
+                              kTvOrange.withValues(alpha: 0.26),
+                              kTvOrangeSoft.withValues(alpha: 0.26),
+                            ],
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
                     )
                   : null,
-              color: primary ? null : kTvSurfaceHigh,
+              color: lit ? null : kTvSurfaceHigh,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: focused
-                    ? kTvOrange.withValues(alpha: 0.35)
-                    : (primary ? kTvOrange : kTvLine),
-                width: focused ? 2.5 : 1.5,
+                    ? Colors.transparent
+                    : (primary ? kTvOrange.withValues(alpha: 0.55) : kTvLine),
+                width: 1,
               ),
               boxShadow: focused
                   ? [
                       BoxShadow(
-                        color: kTvOrange.withValues(alpha: 0.28),
-                        blurRadius: 22,
-                        spreadRadius: 1,
-                        offset: const Offset(0, 5),
+                        color: kTvOrange.withValues(alpha: kTvGlow),
+                        blurRadius: 16,
+                        spreadRadius: 2,
                       ),
                     ]
                   : const [],
@@ -466,20 +480,31 @@ class TvChip extends StatelessWidget {
             duration: const Duration(milliseconds: 120),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
             decoration: BoxDecoration(
-              color: selected ? kTvOrange : kTvSurfaceHigh,
+              gradient: focused
+                  ? LinearGradient(
+                      colors: [kTvOrange, kTvOrangeSoft],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    )
+                  : null,
+              color: focused
+                  ? null
+                  : selected
+                      ? kTvOrange.withValues(alpha: 0.20)
+                      : kTvSurfaceHigh,
               borderRadius: BorderRadius.circular(22),
               border: Border.all(
                 color: focused
-                    ? kTvOrange.withValues(alpha: 0.35)
-                    : (selected ? kTvOrange : kTvLine),
-                width: focused ? 2.2 : 1.2,
+                    ? Colors.transparent
+                    : (selected ? kTvOrange.withValues(alpha: 0.70) : kTvLine),
+                width: 1.2,
               ),
               boxShadow: focused
                   ? [
                       BoxShadow(
-                        color: kTvOrange.withValues(alpha: 0.28),
-                        blurRadius: 16,
-                        offset: const Offset(0, 3),
+                        color: kTvOrange.withValues(alpha: kTvGlow),
+                        blurRadius: 14,
+                        spreadRadius: 2,
                       ),
                     ]
                   : const [],
@@ -487,7 +512,9 @@ class TvChip extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                color: selected ? const Color(0xFF04121A) : const Color(0xFFDADAE3),
+                color: focused
+                    ? kTvOnAccent
+                    : (selected ? kTvOrange : kTvText),
                 fontSize: 13.5,
                 fontWeight: selected || focused
                     ? FontWeight.w800

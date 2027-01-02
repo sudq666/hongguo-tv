@@ -893,6 +893,21 @@ class MainActivity : ComponentActivity() {
         view.setOnFocusChangeListener { _, focused -> paint(focused) }
     }
 
+    // 文字型控件的焦点样式：主题色渐变实底 + 深墨字（与全站文字控件统一）。
+    // 图片卡仍走 focusStyle 的提亮+双环，两者不能混用，否则小按钮上会显示成一圈白框。
+    private fun labelFocusStyle(view: TextView, selected: Boolean = false) {
+        view.id = View.generateViewId()
+        view.isSelected = selected
+        view.isFocusable = true
+        view.isFocusableInTouchMode = false
+        fun paint(focused: Boolean) {
+            view.background = TvStyle.chip(this, focused, selected)
+            view.setTextColor(TvStyle.chipInk(focused, selected))
+        }
+        paint(false)
+        view.setOnFocusChangeListener { _, focused -> paint(focused) }
+    }
+
     // 统一创建可点击的文字按钮；将界面样式、焦点效果与业务回调连接起来。
     private fun button(label: String, selected: Boolean = false, onClick: () -> Unit): TextView =
         text(label, 15f).apply {
@@ -900,7 +915,7 @@ class MainActivity : ComponentActivity() {
             setPadding(dp(14), dp(10), dp(14), dp(10))
             minHeight = dp(42)
             if (selected) setTextColor(accent)
-            focusStyle(this, selected)
+            labelFocusStyle(this, selected)
             setOnClickListener { onClick() }
         }
 
@@ -4749,7 +4764,11 @@ class MainActivity : ComponentActivity() {
                                     hostInput.setText(hosts[picked])
                                     searchStatus.text = "已选用 ${hosts[picked]}"
                                 }
-                                .show()
+                                .create()
+                                .also { picked ->
+                                    picked.show()
+                                    TvVisual.styleAlertDialog(picked)
+                                }
                         }
                     }
                 }
@@ -4846,6 +4865,7 @@ class MainActivity : ComponentActivity() {
             } else false
         }
         dialog.show()
+        TvVisual.styleAlertDialog(dialog)
     }
 
     private fun playerFailure(problem: Throwable) {

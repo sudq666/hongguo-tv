@@ -207,7 +207,7 @@ fun DomainAuthHostOverlay() {
             Modifier
                 .widthIn(max = 420.dp)
                 .fillMaxWidth()
-                .glassSurface(shape, shadowRadius = 24.dp, fallbackAlpha = 2.4f)
+                .glassSurface(shape, shadowRadius = 24.dp, fallbackAlpha = 0.90f)
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/hg_theme.dart';
+
 /// 统一的底部面板：默认半屏，可拖到约 90% 高度，向下拖到底部关闭。
 ///
 /// 面板统一管理半屏、全屏与关闭状态；内容只在面板内部滚动，
@@ -16,7 +18,6 @@ Future<T?> showHgAdaptiveSheet<T>(
   double minSize = 0.32,
   double maxSize = 0.9,
 }) {
-  final theme = Theme.of(context);
   final dragEnabled = enableDrag ?? isDismissible;
   return showModalBottomSheet<T>(
     context: context,
@@ -28,11 +29,12 @@ Future<T?> showHgAdaptiveSheet<T>(
     sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
         ? AnimationStyle.noAnimation
         : null,
-    backgroundColor: theme.colorScheme.surface,
+    backgroundColor: HgPalette.modalFill,
     barrierColor: barrierColor ?? Colors.black.withValues(alpha: 0.42),
     elevation: 0,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    shape: RoundedRectangleBorder(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      side: BorderSide(color: HgPalette.modalRim, width: 0.6),
     ),
     clipBehavior: Clip.antiAlias,
     constraints: const BoxConstraints(maxWidth: 640),
@@ -337,9 +339,11 @@ class _HgConfirmationSheet extends StatelessWidget {
                   backgroundColor: destructive
                       ? danger
                       : theme.colorScheme.onSurface,
+                  // 深色主题下确认按钮是浅底（onSurface），字必须用深墨；
+                  // 之前用 colorScheme.surface 当字色，深色主题里 surface 只有 5.5% 白，按钮上等于透明无字。
                   foregroundColor: destructive
                       ? theme.colorScheme.onError
-                      : theme.colorScheme.surface,
+                      : (HgPalette.isDark ? HgColors.ink : Colors.white),
                 ),
                 child: Text(confirmLabel),
               ),

@@ -56,8 +56,8 @@ internal class RankingScreen(
             setPadding(dp(14), dp(7), dp(14), dp(7))
             minHeight = dp(36)
             fun paint() {
-                setTextColor(if (isSelected) TvStyle.accent else TvStyle.text)
-                background = TvStyle.card(activity, hasFocus(), isSelected)
+                setTextColor(TvStyle.chipInk(hasFocus(), isSelected))
+                background = TvStyle.chip(activity, hasFocus(), isSelected)
             }
             setOnFocusChangeListener { _, _ -> paint() }
             setOnClickListener { action() }
@@ -179,8 +179,8 @@ internal class RankingScreen(
         RankBoard.entries.forEachIndexed { i, b ->
             controls[i].isSelected = state.board == b
             controls[i].text = b.label + if (state.isRefreshing(b)) " …" else ""
-            controls[i].setTextColor(if (state.board == b) TvStyle.accent else TvStyle.text)
-            controls[i].background = TvStyle.card(activity, controls[i].hasFocus(), state.board == b)
+            controls[i].setTextColor(TvStyle.chipInk(controls[i].hasFocus(), state.board == b))
+            controls[i].background = TvStyle.chip(activity, controls[i].hasFocus(), state.board == b)
         }
         refreshButton.text = if (state.isRefreshing(state.board)) "读取中…" else "刷新"
         heading.text = "${state.board.label}热播榜"

@@ -137,7 +137,7 @@ private fun EpisodeCells(keyPrefix: String, eps: List<HGEpisode>, state: TvEpiso
     }
 }
 
-/** 单集格：当前集带 accent 底与右上角圆点，聚焦时白底深字。 */
+/** 单集格：当前集带 accent 底与右上角圆点，聚焦时整块点亮成主题色 + 深墨字。 */
 @Composable
 private fun EpisodeCell(key: String, number: Int, isCurrent: Boolean, zone: String, modifier: Modifier, onClick: () -> Unit) {
     val focus = tvFocus(key = key, onClick = onClick, modifier = modifier, shape = CellShape, zone = zone, scaleOnFocus = false)
@@ -154,7 +154,7 @@ private fun EpisodeCell(key: String, number: Int, isCurrent: Boolean, zone: Stri
 private fun cellColors(isFocused: Boolean, isCurrent: Boolean): Triple<Color, Color, Color?> {
     val c = IdjThemeColors
     return when {
-        isFocused -> Triple(c.text, c.bg, c.accent)
+        isFocused -> Triple(c.accent, c.onAccent, null)
         isCurrent -> Triple(c.accentSoft, c.accent, c.accentLine)
         else -> Triple(Color.White.copy(alpha = 0.07f), c.text, null)
     }

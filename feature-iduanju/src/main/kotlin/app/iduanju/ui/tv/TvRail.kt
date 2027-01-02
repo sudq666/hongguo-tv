@@ -158,7 +158,7 @@ private fun RailItem(tab: RailTab, isCurrent: Boolean, expanded: Boolean, onSele
             }
         },
         shape = itemShape,
-        zone = RAIL_ZONE, showFocusRing = false, scaleOnFocus = false,
+        zone = RAIL_ZONE, scaleOnFocus = false,
     )
     LaunchedEffect(focus.focused) {
         if (focus.focused && !isCurrent) onSelect(tab.route)

@@ -39,6 +39,7 @@ import app.iduanju.ui.tv.components.TvPosterSkeletonRow
 import app.iduanju.ui.tv.components.TvRankBadge
 import app.iduanju.ui.tv.components.TvSectionTitle
 import app.iduanju.ui.tv.discover.heatLabel
+import app.iduanju.ui.tv.focus.TvFocusRing
 import app.iduanju.ui.tv.focus.tvFocus
 import app.iduanju.ui.tv.theme.TvDimens
 import coil.compose.AsyncImage
@@ -115,7 +116,7 @@ private fun rankMetadata(show: HGSeries): String = listOfNotNull(
 /** 原版 TopRankCard：海报 + 底部暗色渐变 + TOPn / 剧名 / 集数与热度。 */
 @Composable
 private fun TopRankCard(show: HGSeries, rank: Int, onOpen: (String) -> Unit, modifier: Modifier) {
-    val focus = tvFocus(key = "search:rank:${show.seriesId}", onClick = { onOpen(show.seriesId) }, shape = RoundedCornerShape(TvDimens.posterRadius), zone = "search:top")
+    val focus = tvFocus(key = "search:rank:${show.seriesId}", onClick = { onOpen(show.seriesId) }, shape = RoundedCornerShape(TvDimens.posterRadius), zone = "search:top", ring = TvFocusRing.Card)
     val c = IdjThemeColors
     val medal = medalColor(rank)
     Box(
@@ -135,10 +136,10 @@ private fun TopRankCard(show: HGSeries, rank: Int, onOpen: (String) -> Unit, mod
 /** 原版 CompactRankRow：小海报右上角名次 + 剧名 + 热度 / 集数。 */
 @Composable
 private fun CompactRankRow(show: HGSeries, rank: Int, onOpen: (String) -> Unit, modifier: Modifier) {
-    val focus = tvFocus(key = "search:rank:${show.seriesId}", onClick = { onOpen(show.seriesId) }, shape = RoundedCornerShape(TvDimens.cardRadius))
+    val focus = tvFocus(key = "search:rank:${show.seriesId}", onClick = { onOpen(show.seriesId) }, shape = RoundedCornerShape(TvDimens.cardRadius), ring = TvFocusRing.Card)
     val c = IdjThemeColors
-    val bg = if (focus.focused) c.text else Color.Transparent
-    val tint = if (focus.focused) c.bg else c.text
+    val bg = if (focus.focused) c.elevated else Color.Transparent
+    val tint = c.text
     Row(focus.modifier.then(modifier).background(bg, RoundedCornerShape(TvDimens.cardRadius)).padding(TvDimens.spaceSm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TvDimens.spaceMd)) {
         Box(Modifier.width(36.dp).aspectRatio(3f / 4f).clip(RoundedCornerShape(TvDimens.cellRadius)).background(c.elevated)) {
             if (show.cover.isNotBlank()) AsyncImage(show.cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -146,7 +147,7 @@ private fun CompactRankRow(show: HGSeries, rank: Int, onOpen: (String) -> Unit, 
         }
         Column(Modifier.weight(1f)) {
             TvEllipsis(show.title, color = tint, fontSize = TvDimens.textBody, fontWeight = FontWeight.SemiBold)
-            TvEllipsis(rankMetadata(show), color = if (focus.focused) c.elevated else c.secondary, fontSize = TvDimens.textSmall)
+            TvEllipsis(rankMetadata(show), color = c.secondary, fontSize = TvDimens.textSmall)
         }
     }
 }

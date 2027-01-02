@@ -64,6 +64,7 @@ import app.iduanju.ui.tv.focus.LocalTvRegistry
 import app.iduanju.ui.tv.focus.LocalTvToast
 import app.iduanju.ui.tv.focus.TvPage
 import app.iduanju.ui.tv.focus.TvPageShell
+import app.iduanju.ui.tv.focus.TvFocusRing
 import app.iduanju.ui.tv.focus.tvFocus
 import app.iduanju.ui.tv.formatAgo
 import app.iduanju.ui.tv.formatSeconds
@@ -161,11 +162,11 @@ internal fun neighborKey(ids: List<String>, removedId: String): String? {
 @Composable
 private fun HistoryItem(p: WatchProgress, onResume: () -> Unit, onRemove: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TvDimens.spaceMd)) {
-        val focus = tvFocus(key = "history:row:${p.seriesId}", onClick = onResume, shape = RoundedCornerShape(TvDimens.cardRadius), zone = "history:list")
+        val focus = tvFocus(key = "history:row:${p.seriesId}", onClick = onResume, shape = RoundedCornerShape(TvDimens.cardRadius), zone = "history:list", ring = TvFocusRing.Card)
         val c = IdjThemeColors
-        val bg = if (focus.focused) c.text else Color.Transparent
-        val tint = if (focus.focused) c.bg else c.text
-        val sub = if (focus.focused) c.elevated else c.secondary
+        val bg = if (focus.focused) c.elevated else Color.Transparent
+        val tint = c.text
+        val sub = c.secondary
         Row(focus.modifier.weight(1f).background(bg, RoundedCornerShape(TvDimens.cardRadius)).padding(horizontal = TvDimens.spaceMd, vertical = TvDimens.spaceSm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TvDimens.spaceLg)) {
             Thumb(p.cover.ifEmpty { Catalog.peekCover(p.seriesId) }, p.title, THUMB_WIDTH_DP)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

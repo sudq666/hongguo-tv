@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -40,6 +41,7 @@ import app.iduanju.ui.tv.components.TvIcon
 import app.iduanju.ui.tv.components.TvIconView
 import app.iduanju.ui.tv.components.TvOverlayHost
 import app.iduanju.ui.tv.components.TvTextEntrySpec
+import app.iduanju.ui.tv.components.accentFill
 import app.iduanju.ui.tv.components.openTextEntry
 import app.iduanju.ui.tv.focus.LocalTvHooks
 import app.iduanju.ui.tv.focus.TvCatchAll
@@ -110,13 +112,13 @@ fun SearchField(vm: TvSearchState, placeholder: String, host: TvOverlayHost, onS
 @Composable
 private fun FieldButton(vm: TvSearchState, placeholder: String, onClick: () -> Unit) {
     val focus = tvFocus(key = FIELD_KEY, onClick = onClick, shape = PillShape, zone = SIDE_ZONE)
-    val bg = if (focus.focused) IdjThemeColors.text else Color.White.copy(alpha = 0.07f)
-    val tint = if (focus.focused) IdjThemeColors.bg else IdjThemeColors.text
+    val bg = if (focus.focused) accentFill(IdjThemeColors) else SolidColor(Color.White.copy(alpha = 0.07f))
+    val tint = if (focus.focused) IdjThemeColors.onAccent else IdjThemeColors.text
     Row(
         focus.modifier.fillMaxWidth().height(36.dp).background(bg, PillShape).border(1.dp, FieldBorder, PillShape).padding(horizontal = TvDimens.spaceLg),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TvDimens.spaceSm),
     ) {
-        TvIconView(TvIcon.Search, tint = if (focus.focused) IdjThemeColors.bg else IdjThemeColors.secondary)
+        TvIconView(TvIcon.Search, tint = if (focus.focused) IdjThemeColors.onAccent else IdjThemeColors.secondary)
         TvEllipsis(vm.query.ifEmpty { placeholder }, color = if (vm.query.isEmpty() && !focus.focused) IdjThemeColors.secondary else tint, fontSize = TvDimens.textBody, modifier = Modifier.weight(1f))
     }
 }

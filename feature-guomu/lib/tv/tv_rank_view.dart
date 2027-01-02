@@ -224,13 +224,15 @@ class _RankHero extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
-                  color: kTvOrange,
+                  // 和"原创/热播"角标同一套：固定红底白字，不跟随主题色，
+                  // 主题色被设成白/玻璃时依然是红块白字，不会变成白块浅字。
+                  color: const Color(0xFFE53935),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'TOP 01',
                   style: TextStyle(
-                    color: kTvText,
+                    color: Colors.white,
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.6,
@@ -341,9 +343,20 @@ class _RankRow extends StatelessWidget {
           color: focused ? kTvSurfaceHigh : kTvSurface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: focused ? kTvOrange : kTvLine,
-            width: focused ? 2 : 1,
+            color: focused
+                ? kTvOrange.withValues(alpha: 0.80)
+                : kTvLine,
+            width: focused ? 2.5 : 1,
           ),
+          boxShadow: focused
+              ? [
+                  BoxShadow(
+                    color: kTvOrange.withValues(alpha: kTvGlow * 0.75),
+                    blurRadius: 16,
+                    spreadRadius: 2,
+                  ),
+                ]
+              : const [],
         ),
         child: Row(
           children: [

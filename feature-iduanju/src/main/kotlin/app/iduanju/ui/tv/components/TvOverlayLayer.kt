@@ -50,7 +50,14 @@ import app.iduanju.ui.tv.theme.TvDimens
 val LocalTvOverlayHost = staticCompositionLocalOf<TvOverlayHost> { error("TvOverlayHost 未提供") }
 
 private val Scrim = Color.Black.copy(alpha = 0.45f)
-private val SheetBackground = Color(0xF212131A)
+
+/**
+ * 弹层底：跟随宿主主题（深色 86% 墨、浅色 94% 白），不再写死 #12131A，
+ * 否则浅色/玻璃主题下 i短剧的侧栏和居中面板还会是一块深色实心板。
+ */
+private val SheetBackground: Color
+    @Composable get() = IdjThemeColors.sheet.copy(alpha = if (IdjThemeColors.dark) 0.86f else 0.94f)
+
 private val SideSheetWidth = 344.dp
 private val CenterSheetWidth = 384.dp
 

@@ -60,7 +60,7 @@ object TvStyle {
             fg = hex("#EEF3FF"), dim = hex("#94A3C4"),
             accent = hex("#5EEAD4"), accent2 = hex("#7C8CFF"),
             scrim = argb(153, 7, 11, 22), base = hex("#070B16"),
-            modal = argb(230, 11, 15, 25), modalLine = argb(31, 255, 255, 255),
+            modal = argb(204, 11, 15, 25), modalLine = argb(31, 255, 255, 255),
             danger = hex("#D98A8A"),
         ),
         Palette(
@@ -70,7 +70,7 @@ object TvStyle {
             fg = hex("#0E1728"), dim = hex("#5B6B8C"),
             accent = hex("#0F9E8A"), accent2 = hex("#4457D6"),
             scrim = argb(150, 233, 238, 251), base = hex("#E9EEFB"),
-            modal = argb(245, 255, 255, 255), modalLine = argb(26, 16, 26, 48),
+            modal = argb(240, 255, 255, 255), modalLine = argb(26, 16, 26, 48),
             danger = hex("#A8433C"),
         ),
     )
@@ -214,18 +214,21 @@ object TvStyle {
         return LayerDrawable(arrayOf(body, sheen))
     }
 
-    /** 弹层实底：压在壁纸上不透出背景文字，深色 90% 墨底、浅色 96% 白底 + 细描边。 */
+    /**
+     * 弹层实底：跟主题同一块玻璃——深色 80% 墨底、浅色 94% 白底，边缘是主题色细描边 + 顶部微高光。
+     * 之前用 90%/96% 实底且描边是中性的白/墨，深色下弹窗像一块死黑面板，和页面薄膜面板割裂。
+     */
     fun modal(context: Context, radius: Int = 14): Drawable {
         val r = dp(context, radius.toFloat())
+        val rim = if (accentGlass) TvStyle.current.modalLine else veil(accent, if (isLight) .20f else .28f)
         val body = GradientDrawable().apply {
             setColor(TvStyle.current.modal)
             cornerRadius = r
-            setStroke(maxOf(1, dp(context, 1f).roundToInt()), TvStyle.current.modalLine)
+            setStroke(maxOf(1, dp(context, 1f).roundToInt()), rim)
         }
-        if (isLight) return body
         val sheen = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(veil(Color.WHITE, .05f), veil(Color.WHITE, .012f)),
+            intArrayOf(veil(Color.WHITE, if (isLight) .10f else .05f), veil(Color.WHITE, .012f)),
         ).apply { cornerRadius = r }
         return LayerDrawable(arrayOf(body, sheen))
     }
@@ -246,6 +249,22 @@ object TvStyle {
 
     /** 兼容旧调用：焦点一律走 [focus]。 */
     fun glow(context: Context, fill: Int, border: Int, radius: Int = 7): Drawable = focus(context, radius)
+
+    /**
+     * 文字型控件（chip / 按钮 / tab / 选集格）的焦点底。
+     * 聚焦 = 主题色渐变实底；未聚焦沿用卡片的薄膜与选中态。
+     * 之前这些控件误用了图片卡的 [card]（提亮 + 2.5dp 内环 + 6dp 外光），
+     * 在小尺寸上会显示成一圈"白框"，和全站焦点不一致。
+     */
+    fun chip(context: Context, focused: Boolean, selected: Boolean = false, radius: Int = 10): Drawable =
+        if (focused) focus(context, radius) else card(context, false, selected)
+
+    /** [chip] 底上对应的字色：聚焦深墨、选中主题色、其余前景色。 */
+    fun chipInk(focused: Boolean, selected: Boolean): Int = when {
+        focused -> onAccent
+        selected -> accent
+        else -> text
+    }
 
     val background get() = current.base
 

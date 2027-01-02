@@ -191,15 +191,20 @@ internal class DiscoveryScreen(
             textSize = 12f
             includeFontPadding = false
             maxLines = 1
+            // 文字在色块内水平+垂直居中：minHeight 撑高后默认贴顶，看起来像"字偏上/不居中"。
+            gravity = android.view.Gravity.CENTER
             isFocusable = true
             isClickable = true
             setPadding(dp(8), dp(5), dp(8), dp(5))
             minHeight = dp(30)
             fun paint() {
                 val selected = chosen()
+                val focused = hasFocus()
                 isSelected = selected
-                setTextColor(if (selected) TvStyle.accent else TvStyle.text)
-                background = TvStyle.card(context, hasFocus(), selected)
+                // 焦点与全站文字型控件一致：主题色渐变实底 + 深墨字；
+                // 之前用图片卡的 TvStyle.card（提亮+内环+外光），会变成白块套白框。
+                setTextColor(TvStyle.chipInk(focused, selected))
+                background = TvStyle.chip(context, focused, selected)
             }
             setOnFocusChangeListener { _, _ -> paint() }
             setOnClickListener { action() }

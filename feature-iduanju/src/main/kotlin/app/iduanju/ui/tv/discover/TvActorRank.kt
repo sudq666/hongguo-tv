@@ -21,6 +21,7 @@ import app.iduanju.ui.theme.IdjThemeColors
 import app.iduanju.ui.tv.TvRoutes
 import app.iduanju.ui.tv.components.*
 import app.iduanju.ui.tv.focus.LocalTvNavigate
+import app.iduanju.ui.tv.focus.TvFocusRing
 import app.iduanju.ui.tv.focus.tvFocus
 import app.iduanju.ui.tv.source.TvSource
 import app.iduanju.ui.tv.theme.TvDimens
@@ -181,7 +182,7 @@ private fun ActorRow(actors: List<HGRankedActor>, prefix: String, podium: Boolea
         actors.forEach { actor ->
             val c = IdjThemeColors
             val shape = RoundedCornerShape(TvDimens.cardRadius)
-            val focus = tvFocus(key = "$prefix:person:${actor.id}", onClick = { open(actor) }, shape = shape)
+            val focus = tvFocus(key = "$prefix:person:${actor.id}", onClick = { open(actor) }, shape = shape, ring = TvFocusRing.Card)
             val secondary = if (focus.focused) c.onAccent.copy(alpha = 0.72f) else c.secondary
             val bg = if (focus.focused) Brush.horizontalGradient(listOf(c.accent, c.accentWarm)) else Brush.horizontalGradient(listOf(c.glass, c.glass))
             Row(focus.modifier.weight(1f).background(bg, shape).padding(TvDimens.spaceMd),

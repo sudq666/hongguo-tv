@@ -448,6 +448,8 @@ class AccountController(private val activity: Activity, private val play: (Cloud
         dialog?.dismiss()
         dialog = builder.create()
         dialog?.show()
+        // 账号相关弹窗同样要走统一的弹层玻璃与焦点按钮，不能落回系统默认白底。
+        dialog?.let { TvVisual.styleAlertDialog(it) }
     }
 
     fun show() {
@@ -635,7 +637,7 @@ class AccountController(private val activity: Activity, private val play: (Cloud
                 .setNegativeButton("取消", null)
                 .setOnDismissListener { stopCountdown() }
                 .create()
-                .also { phoneDialog = it; it.show() }
+                .also { phoneDialog = it; it.show(); TvVisual.styleAlertDialog(it) }
 
         phoneDialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
             if (requestInFlight) return@setOnClickListener
@@ -852,6 +854,7 @@ class AccountController(private val activity: Activity, private val play: (Cloud
                 .setNegativeButton("取消", null)
                 .create()
         picker.show()
+        TvVisual.styleAlertDialog(picker)
     }
 
     /** 需要重新发码或改用扫码时才打断用户；可重试的错误留在面板里显示。 */

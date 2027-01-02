@@ -542,7 +542,8 @@ class _TvPlayerPageState extends State<TvPlayerPage> {
                         ),
                         child: const Icon(
                           Icons.play_arrow_rounded,
-                          color: Colors.white,
+                          // 底是主题色，主题色可能被设成白，图标必须用深墨才看得见。
+                          color: kTvOnAccent,
                           size: 23,
                         ),
                       ),

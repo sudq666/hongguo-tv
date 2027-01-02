@@ -43,8 +43,14 @@ internal class EpisodeSelectorView(
         fun paint() {
             background = if (transparent) TvStyle.shape(context, Color.TRANSPARENT,
                 if (hasFocus()) TvStyle.text else Color.TRANSPARENT, radius = 12)
-                else TvStyle.card(context, hasFocus(), isSelected)
-            setTextColor(if (transparent && isSelected) TvStyle.accent else TvStyle.text)
+                else TvStyle.chip(context, hasFocus(), isSelected)
+            setTextColor(
+                when {
+                    hasFocus() && !transparent -> TvStyle.onAccent
+                    transparent && isSelected -> TvStyle.accent
+                    else -> TvStyle.text
+                },
+            )
         }
         setOnFocusChangeListener { _, _ -> paint() }
         setOnClickListener { action() }

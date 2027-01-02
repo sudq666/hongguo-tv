@@ -32,6 +32,7 @@ import app.iduanju.ui.tv.components.TvIconView
 import app.iduanju.ui.tv.components.TvRankBadge
 import app.iduanju.ui.tv.components.TvSkeletonBlock
 import app.iduanju.ui.tv.components.TvTagRow
+import app.iduanju.ui.tv.focus.TvFocusRing
 import app.iduanju.ui.tv.focus.tvFocus
 import app.iduanju.ui.tv.theme.TvDimens
 import coil.compose.AsyncImage
@@ -86,10 +87,10 @@ fun DiscoverChipLine(label: String, zone: String, selectedKey: String?, options:
 @Composable
 fun DiscoverPodiumCard(series: HGSeries, rank: Int, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = IdjThemeColors
-    val focus = tvFocus(key = discoverRankKey(series.seriesId), onClick = { onOpen(series.seriesId) }, shape = RoundedCornerShape(TvDimens.cardRadius), zone = "discover:podium", focusScale = 1.03f)
-    val bg = if (focus.focused) c.text else Color.White.copy(alpha = 0.055f)
-    val tint = if (focus.focused) c.bg else c.text
-    val sub = if (focus.focused) c.elevated else c.secondary
+    val focus = tvFocus(key = discoverRankKey(series.seriesId), onClick = { onOpen(series.seriesId) }, shape = RoundedCornerShape(TvDimens.cardRadius), zone = "discover:podium", focusScale = 1.03f, ring = TvFocusRing.Card)
+    val bg = if (focus.focused) c.elevated else Color.White.copy(alpha = 0.055f)
+    val tint = c.text
+    val sub = c.secondary
     Row(focus.modifier.then(modifier).fillMaxWidth().clip(RoundedCornerShape(TvDimens.cardRadius)).background(bg).padding(TvDimens.spaceMd), horizontalArrangement = Arrangement.spacedBy(TvDimens.spaceLg)) {
         Box(Modifier.width(PODIUM_POSTER_WIDTH_DP.dp).height(PodiumPosterHeight).clip(RoundedCornerShape(TvDimens.posterRadius)).background(c.elevated)) {
             TvIconView(TvIcon.Movie, Modifier.align(Alignment.Center), tint = c.secondary)
@@ -109,10 +110,10 @@ fun DiscoverPodiumCard(series: HGSeries, rank: Int, onOpen: (String) -> Unit, mo
 @Composable
 fun DiscoverRankRow(series: HGSeries, rank: Int, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = IdjThemeColors
-    val focus = tvFocus(key = discoverRankKey(series.seriesId), onClick = { onOpen(series.seriesId) }, shape = RoundedCornerShape(TvDimens.cardRadius), scaleOnFocus = false)
-    val bg = if (focus.focused) c.text else Color.Transparent
-    val tint = if (focus.focused) c.bg else c.text
-    val sub = if (focus.focused) c.elevated else c.secondary
+    val focus = tvFocus(key = discoverRankKey(series.seriesId), onClick = { onOpen(series.seriesId) }, shape = RoundedCornerShape(TvDimens.cardRadius), scaleOnFocus = false, ring = TvFocusRing.Card)
+    val bg = if (focus.focused) c.elevated else Color.Transparent
+    val tint = c.text
+    val sub = c.secondary
     Row(
         focus.modifier.then(modifier).fillMaxWidth().background(bg, RoundedCornerShape(TvDimens.cardRadius)).padding(horizontal = TvDimens.spaceMd, vertical = TvDimens.spaceSm),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TvDimens.spaceMd),

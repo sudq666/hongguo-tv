@@ -113,10 +113,16 @@ internal class SearchSuggestionsView(
                     setTextColor(TvStyle.text)
                     setPadding(dp(12), dp(8), dp(12), dp(8))
                     minHeight = if (grid) maxOf(dp(76), (paint.fontSpacing * 2).toInt() + paddingTop + paddingBottom + dp(4)) else dp(36)
-                    background = if (grid) TvStyle.shape(context, TvStyle.surface, TvStyle.outline) else TvStyle.card(context, false)
+                    background = if (grid) TvStyle.shape(context, TvStyle.surface, TvStyle.outline) else TvStyle.chip(context, false)
                     setOnFocusChangeListener { _, focus ->
-                        background = if (grid) TvStyle.shape(context, if (focus) TvStyle.accent else TvStyle.surface, if (focus) TvStyle.accent else TvStyle.outline) else TvStyle.card(context, focus)
-                        setTextColor(TvStyle.text)
+                        background = if (grid) TvStyle.shape(context, if (focus) TvStyle.accent else TvStyle.surface, if (focus) TvStyle.accent else TvStyle.outline) else TvStyle.chip(context, focus)
+                        // 聚焦是主题色实底（网格热词一直是实底），字必须翻深墨，否则白底白字。
+                        setTextColor(
+                            when {
+                                grid -> if (focus) TvStyle.onAccent else TvStyle.text
+                                else -> TvStyle.chipInk(focus, false)
+                            },
+                        )
                     }
                     setOnClickListener { search(value) }
                 }

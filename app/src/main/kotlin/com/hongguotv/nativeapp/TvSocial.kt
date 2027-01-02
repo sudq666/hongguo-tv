@@ -176,8 +176,11 @@ class TvSocial(
             isFocusable = true
             isFocusableInTouchMode = false
             minHeight = dp(48)
-            background = TvStyle.card(activity, false)
-            setOnFocusChangeListener { _, focus -> background = TvStyle.card(activity, focus) }
+            background = TvStyle.chip(activity, false)
+            setOnFocusChangeListener { _, focus ->
+                background = TvStyle.chip(activity, focus)
+                setTextColor(TvStyle.chipInk(focus, false))
+            }
             setOnClickListener { action() }
         }
 
@@ -190,7 +193,7 @@ class TvSocial(
             LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(18), dp(12), dp(18), dp(12))
-                background = TvVisual.panel(activity)
+                background = TvVisual.panel(activity, modal = true)
             }
         body.addView(label("弹幕设置", 22f))
         val refreshers = mutableListOf<() -> Unit>()
@@ -312,7 +315,12 @@ class TvSocial(
             if (anchor.isAttachedToWindow) anchor.requestFocus()
         }
         d.show()
-        d.window?.setLayout(minOf(dp(440), activity.resources.displayMetrics.widthPixels), -2)
+        d.window?.apply {
+            // 面板自带弹层玻璃，窗口底必须透明，否则系统底会把圆角面板包一圈不跟主题的方底。
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setDimAmount(.6f)
+            setLayout(minOf(dp(440), activity.resources.displayMetrics.widthPixels), -2)
+        }
         body.getChildAt(1).requestFocus()
     }
 
@@ -340,7 +348,7 @@ class TvSocial(
             LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(16), dp(12), dp(16), dp(12))
-                background = TvVisual.panel(activity)
+                background = TvVisual.panel(activity, modal = true)
             }
         body.addView(label("评论与剧评", 22f))
         val tabs = LinearLayout(activity)

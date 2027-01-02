@@ -21,7 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -38,7 +40,6 @@ import app.iduanju.ui.tv.theme.TvDimens
 
 private val PillShape = RoundedCornerShape(50)
 private val CircleShape = RoundedCornerShape(50)
-private val AccentStrongLine = Color(0x8C5EEAD4)
 
 /** 一组可横向滚动的 Chip 行；上报可视裁剪区给焦点引擎，避免选项较多时挤压溢出。 */
 @Composable
@@ -63,7 +64,7 @@ fun TvChipRow(
 }
 
 /**
- * Chip：未选中为玻璃底 + hairline，选中为 accentSoft 底 + accent 描边 + accent 粗体；聚焦时白底深字。
+ * Chip：未选中为玻璃底 + hairline，选中为 accentSoft 底 + 主题色描边 + accent 粗体；聚焦整块点亮为主题色渐变 + 深墨字。
  * @param count 可选的数量角标（线路的集数）
  */
 @Composable
@@ -82,30 +83,32 @@ fun TvChip(
     val bg = chipBackground(isSelected, focus.focused, c)
     val stroke = when {
         focus.focused -> Modifier
-        isSelected -> Modifier.border(1.dp, AccentStrongLine, PillShape)
+        isSelected -> Modifier.border(1.dp, c.accent.copy(alpha = 0.55f), PillShape)
         else -> Modifier.border(1.dp, Color.White.copy(alpha = 0.1f), PillShape)
     }
-    val content = if (focus.focused) c.bg else if (isSelected) c.accent else c.text
+    val content = if (focus.focused) c.onAccent else if (isSelected) c.accent else c.text
     Row(
         focus.modifier.then(modifier).height(TvDimens.chipHeight).background(bg, PillShape).then(stroke)
             .padding(horizontal = TvDimens.spaceLg),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TvDimens.spaceXs),
     ) {
-        Text(label, color = content, fontSize = TvDimens.textMeta, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+        Text(label, color = content, fontSize = TvDimens.textMeta, fontWeight = if (isSelected || focus.focused) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
         count?.let {
             Text(
                 it.toString(), color = content, fontSize = TvDimens.textSmall,
-                modifier = Modifier.background(Color.White.copy(alpha = 0.13f), PillShape).padding(horizontal = 4.dp),
+                modifier = Modifier
+                    .background(if (focus.focused) c.onAccent.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.13f), PillShape)
+                    .padding(horizontal = 4.dp),
             )
         }
     }
 }
 
-private fun chipBackground(isSelected: Boolean, isFocused: Boolean, c: IdjColors): Color = when {
-    isFocused -> c.text
-    isSelected -> c.accentSoft
-    else -> Color.White.copy(alpha = 0.07f)
+private fun chipBackground(isSelected: Boolean, isFocused: Boolean, c: IdjColors): Brush = when {
+    isFocused -> accentFill(c)
+    isSelected -> SolidColor(c.accentSoft)
+    else -> SolidColor(Color.White.copy(alpha = 0.07f))
 }
 
 /** 圆形图标按钮（原型 .icon-btn），例如详情页收藏、历史删除。 */
@@ -121,11 +124,11 @@ fun TvIconButton(
 ) {
     val c = IdjThemeColors
     val focus = tvFocus(key = key, onClick = onClick, shape = CircleShape, zone = zone)
-    val bg = if (focus.focused) c.text else Color.White.copy(alpha = 0.07f)
+    val bg = if (focus.focused) accentFill(c) else SolidColor(Color.White.copy(alpha = 0.07f))
     val stroke = if (focus.focused) Modifier else Modifier.border(1.dp, c.glassBorder, CircleShape)
     val tint = when {
+        focus.focused -> c.onAccent
         isActive -> c.favorite
-        focus.focused -> c.bg
         else -> c.text
     }
     Row(
@@ -164,13 +167,13 @@ fun TvTopTab(
     val c = IdjThemeColors
     val focus = tvFocus(key = key, onClick = onClick, shape = PillShape, zone = zone, nav = nav, focusScale = 1.04f)
     val bg = when {
-        focus.focused -> c.accent
-        isSelected -> c.accentSoft
-        else -> Color.White.copy(alpha = 0.05f)
+        focus.focused -> accentFill(c)
+        isSelected -> SolidColor(c.accentSoft)
+        else -> SolidColor(Color.White.copy(alpha = 0.05f))
     }
     val stroke = when {
         focus.focused -> Modifier
-        isSelected -> Modifier.border(1.dp, AccentStrongLine, PillShape)
+        isSelected -> Modifier.border(1.dp, c.accent.copy(alpha = 0.55f), PillShape)
         else -> Modifier.border(1.dp, Color.White.copy(alpha = 0.08f), PillShape)
     }
     val color = when {

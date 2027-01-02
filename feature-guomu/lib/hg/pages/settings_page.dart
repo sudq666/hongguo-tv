@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/hg_api.dart';
+import '../app.dart' show releaseHostSettingsRoute;
 import '../app_flags.dart';
 import '../app_metadata.dart';
 import '../auth/app_controllers.dart';
@@ -26,7 +28,14 @@ import 'update_sheet.dart';
 import '../widgets/hg_pressable.dart';
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.fromHost = false});
+
+  /// 由红果宿主的「果幕 · 设置与账号」直达打开。
+  ///
+  /// 这种情况下果幕的设置页是压在果幕电视首页之上的，一次返回如果只 pop
+  /// 一层会停在果幕首页（用户说的"果幕播放界面"），还要再按一次才回宿主。
+  /// 所以这条路径下返回键直接关掉内嵌页，退回宿主的开发者模式面板。
+  final bool fromHost;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -149,6 +158,13 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  /// 宿主直达路径下的返回：清掉「宿主直达」标记后直接关掉内嵌页，
+  /// 一次返回就落回红果的开发者模式面板，不再先弹回果幕电视首页。
+  void _exitToHost() {
+    releaseHostSettingsRoute();
+    SystemNavigator.pop();
+  }
+
   Future<void> _logout() async {
     final confirmed = await showHgConfirmSheet(
       context,
@@ -233,262 +249,273 @@ class _SettingsPageState extends State<SettingsPage> {
           ].join(' · ');
     final announcements = context.watch<HgAnnouncementController>();
     final user = auth.user;
-    return Scaffold(
-      backgroundColor: context.hgSurfaceLow,
-      appBar: AppBar(
+    return PopScope(
+      // 宿主直达时自己接管返回：canPop=false 拦下系统返回键，再走 _exitToHost
+      // 关掉内嵌页。普通进入（果幕自己导航栈里的设置页）保持原来的 pop 行为。
+      canPop: !widget.fromHost,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _exitToHost();
+      },
+      child: Scaffold(
         backgroundColor: context.hgSurfaceLow,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
+        appBar: AppBar(
+          backgroundColor: context.hgSurfaceLow,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            onPressed: () =>
+                widget.fromHost ? _exitToHost() : Navigator.maybePop(context),
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
+          ),
+          title: const Text(
+            '设置',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          ),
         ),
-        title: const Text(
-          '设置',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          _SettingsGroup(
-            title: '账号',
-            children: [
-              if (auth.isLoggedIn && user != null)
-                _SettingsRow(
-                  leading: HgAvatar(
-                    name: user.nickname,
-                    url: user.avatar,
-                    size: 42,
-                    color: colorFromHex(user.avatarColor),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
+            _SettingsGroup(
+              title: '账号',
+              children: [
+                if (auth.isLoggedIn && user != null)
+                  _SettingsRow(
+                    leading: HgAvatar(
+                      name: user.nickname,
+                      url: user.avatar,
+                      size: 42,
+                      color: colorFromHex(user.avatarColor),
+                    ),
+                    title: user.nickname,
+                    subtitle: 'ID：${user.id}',
+                  )
+                else
+                  _SettingsRow(
+                    leading: const _RowIcon(Icons.person_outline_rounded),
+                    title: '登录黄果账号',
+                    subtitle: '同步追剧、历史、点赞和消息',
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => showLoginSheet(context),
                   ),
-                  title: user.nickname,
-                  subtitle: 'ID：${user.id}',
-                )
-              else
+                if (auth.isLoggedIn && user != null) ...[
+                  const _SettingsDivider(),
+                  _SettingsRow(
+                    leading: const _RowIcon(
+                      Icons.logout_rounded,
+                      color: Color(0xFFC64F45),
+                    ),
+                    title: '退出登录',
+                    titleColor: const Color(0xFFC64F45),
+                    subtitle: '仅退出当前账号，不删除缓存',
+                    onTap: _logout,
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 18),
+            _SettingsGroup(
+              title: '播放与缓存',
+              children: [
                 _SettingsRow(
-                  leading: const _RowIcon(Icons.person_outline_rounded),
-                  title: '登录黄果账号',
-                  subtitle: '同步追剧、历史、点赞和消息',
+                  leading: const _RowIcon(Icons.download_for_offline_outlined),
+                  title: '我的下载',
+                  subtitle: downloadsSummary,
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => showLoginSheet(context),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const DownloadsPage(),
+                    ),
+                  ),
                 ),
-              if (auth.isLoggedIn && user != null) ...[
                 const _SettingsDivider(),
                 _SettingsRow(
-                  leading: const _RowIcon(
-                    Icons.logout_rounded,
-                    color: Color(0xFFC64F45),
-                  ),
-                  title: '退出登录',
-                  titleColor: const Color(0xFFC64F45),
-                  subtitle: '仅退出当前账号，不删除缓存',
-                  onTap: _logout,
+                  leading: const _RowIcon(Icons.cleaning_services_outlined),
+                  title: _clearingCache ? '正在清理…' : '清除缓存',
+                  subtitle: _cacheMessage.isNotEmpty
+                      ? _cacheMessage
+                      : _formatBytes(_cacheBytes),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _clearingCache ? null : _clearCache,
                 ),
               ],
-            ],
-          ),
-          const SizedBox(height: 18),
-          _SettingsGroup(
-            title: '播放与缓存',
-            children: [
-              _SettingsRow(
-                leading: const _RowIcon(Icons.download_for_offline_outlined),
-                title: '我的下载',
-                subtitle: downloadsSummary,
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const DownloadsPage(),
+            ),
+            const SizedBox(height: 18),
+            _SettingsGroup(
+              title: '通知与后台',
+              children: [
+                _SettingsRow(
+                  leading: const _RowIcon(Icons.notifications_none_rounded),
+                  title: '追更通知',
+                  subtitle: _notificationsEnabled
+                      ? '剧集更新时发送本机通知'
+                      : '已关闭，不再发送更新通知',
+                  trailing: Switch.adaptive(
+                    value: _notificationsEnabled,
+                    onChanged: _setNotifications,
                   ),
                 ),
-              ),
-              const _SettingsDivider(),
-              _SettingsRow(
-                leading: const _RowIcon(Icons.cleaning_services_outlined),
-                title: _clearingCache ? '正在清理…' : '清除缓存',
-                subtitle: _cacheMessage.isNotEmpty
-                    ? _cacheMessage
-                    : _formatBytes(_cacheBytes),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: _clearingCache ? null : _clearCache,
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _SettingsGroup(
-            title: '通知与后台',
-            children: [
-              _SettingsRow(
-                leading: const _RowIcon(Icons.notifications_none_rounded),
-                title: '追更通知',
-                subtitle: _notificationsEnabled
-                    ? '剧集更新时发送本机通知'
-                    : '已关闭，不再发送更新通知',
-                trailing: Switch.adaptive(
-                  value: _notificationsEnabled,
-                  onChanged: _setNotifications,
+                const _SettingsDivider(),
+                _SettingsRow(
+                  leading: const _RowIcon(Icons.campaign_outlined),
+                  title: '公告与活动通知',
+                  subtitle: _announcementsEnabled
+                      ? '新版本、新项目、活动与维护公告'
+                      : '不接收公告系统通知，仍可在公告中心查看',
+                  trailing: Switch.adaptive(
+                    value: _announcementsEnabled,
+                    onChanged: _setAnnouncementsEnabled,
+                  ),
                 ),
-              ),
-              const _SettingsDivider(),
-              _SettingsRow(
-                leading: const _RowIcon(Icons.campaign_outlined),
-                title: '公告与活动通知',
-                subtitle: _announcementsEnabled
-                    ? '新版本、新项目、活动与维护公告'
-                    : '不接收公告系统通知，仍可在公告中心查看',
-                trailing: Switch.adaptive(
-                  value: _announcementsEnabled,
-                  onChanged: _setAnnouncementsEnabled,
+                const _SettingsDivider(),
+                _SettingsRow(
+                  leading: const _RowIcon(Icons.admin_panel_settings_outlined),
+                  title: '系统权限',
+                  subtitle: '通知、实时活动、后台 App 刷新和本地网络',
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {},
                 ),
-              ),
-              const _SettingsDivider(),
-              _SettingsRow(
-                leading: const _RowIcon(Icons.admin_panel_settings_outlined),
-                title: '系统权限',
-                subtitle: '通知、实时活动、后台 App 刷新和本地网络',
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () {},
-              ),
-              const _SettingsDivider(),
-              _SettingsRow(
-                leading: const _RowIcon(Icons.system_update_alt_rounded),
-                title: '自动缓存新集',
-                subtitle: _autoUpdateDownloads ? '新剧集出现后自动加入下载队列' : '仅提醒，不自动下载',
-                trailing: Switch.adaptive(
-                  value: _autoUpdateDownloads,
-                  onChanged: _setAutoUpdateDownloads,
+                const _SettingsDivider(),
+                _SettingsRow(
+                  leading: const _RowIcon(Icons.system_update_alt_rounded),
+                  title: '自动缓存新集',
+                  subtitle: _autoUpdateDownloads
+                      ? '新剧集出现后自动加入下载队列'
+                      : '仅提醒，不自动下载',
+                  trailing: Switch.adaptive(
+                    value: _autoUpdateDownloads,
+                    onChanged: _setAutoUpdateDownloads,
+                  ),
                 ),
-              ),
-              const _SettingsDivider(),
-              _SettingsRow(
-                leading: const _RowIcon(Icons.sync_lock_rounded),
-                title: '后台检查追更',
-                subtitle: _backgroundUpdates ? '系统允许时每天检查一次' : '仅在打开应用时检查',
-                trailing: Switch.adaptive(
-                  value: _backgroundUpdates,
-                  onChanged: _setBackgroundUpdates,
+                const _SettingsDivider(),
+                _SettingsRow(
+                  leading: const _RowIcon(Icons.sync_lock_rounded),
+                  title: '后台检查追更',
+                  subtitle: _backgroundUpdates ? '系统允许时每天检查一次' : '仅在打开应用时检查',
+                  trailing: Switch.adaptive(
+                    value: _backgroundUpdates,
+                    onChanged: _setBackgroundUpdates,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _SettingsGroup(
-            title: '外观',
-            children: [
-              _SettingsRow(
-                leading: const _RowIcon(Icons.brightness_6_outlined),
-                title: '显示模式',
-                subtitle: switch (theme.mode) {
-                  ThemeMode.light => '浅色',
-                  ThemeMode.dark => '深色',
-                  ThemeMode.system => '跟随系统',
-                },
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: _showThemeSheet,
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _SettingsGroup(
-            title: '内容源',
-            children: [
-              _SettingsRow(
-                leading: const _RowIcon(Icons.dns_outlined),
-                title: '内容源 · ${source.sources.length} 个',
-                subtitle: source.baseUrl,
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: _editSource,
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _SettingsGroup(
-            title: '关于与更新',
-            children: [
-              _SettingsRow(
-                leading: const _RowIcon(Icons.campaign_outlined),
-                title: '公告中心',
-                subtitle: announcements.unreadCount > 0
-                    ? '${announcements.unreadCount} 条未读公告'
-                    : announcements.announcements.isEmpty
-                    ? '新版本、新项目与活动通知'
-                    : '查看全部公告与历史记录',
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (announcements.unreadCount > 0) ...[
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: HgColors.orange,
-                          shape: BoxShape.circle,
+              ],
+            ),
+            const SizedBox(height: 18),
+            _SettingsGroup(
+              title: '外观',
+              children: [
+                _SettingsRow(
+                  leading: const _RowIcon(Icons.brightness_6_outlined),
+                  title: '显示模式',
+                  subtitle: switch (theme.mode) {
+                    ThemeMode.light => '浅色',
+                    ThemeMode.dark => '深色',
+                    ThemeMode.system => '跟随系统',
+                  },
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _showThemeSheet,
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            _SettingsGroup(
+              title: '内容源',
+              children: [
+                _SettingsRow(
+                  leading: const _RowIcon(Icons.dns_outlined),
+                  title: '内容源 · ${source.sources.length} 个',
+                  subtitle: source.baseUrl,
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _editSource,
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            _SettingsGroup(
+              title: '关于与更新',
+              children: [
+                _SettingsRow(
+                  leading: const _RowIcon(Icons.campaign_outlined),
+                  title: '公告中心',
+                  subtitle: announcements.unreadCount > 0
+                      ? '${announcements.unreadCount} 条未读公告'
+                      : announcements.announcements.isEmpty
+                      ? '新版本、新项目与活动通知'
+                      : '查看全部公告与历史记录',
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (announcements.unreadCount > 0) ...[
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: HgColors.orange,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 7),
+                        const SizedBox(width: 7),
+                      ],
+                      const Icon(Icons.chevron_right_rounded),
                     ],
-                    const Icon(Icons.chevron_right_rounded),
-                  ],
-                ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const AnnouncementsPage(),
+                  ),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AnnouncementsPage(),
+                    ),
                   ),
                 ),
-              ),
-              const _SettingsDivider(),
-              // 果幕已并进红果TV 单一安装包，不再走自己的 GitHub Releases 自更新；
-              // TV 形态只留只读版本号，升级统一由红果「检查更新」负责。
-              if (!kIsTv) ...[
+                const _SettingsDivider(),
+                // 果幕已并进红果TV 单一安装包，不再走自己的 GitHub Releases 自更新；
+                // TV 形态只留只读版本号，升级统一由红果「检查更新」负责。
+                if (!kIsTv) ...[
+                  _SettingsRow(
+                    leading: const _RowIcon(Icons.sync_rounded),
+                    title: _checkingUpdate ? '正在检查更新…' : '检查更新',
+                    subtitle: _updateMessage.isNotEmpty
+                        ? _updateMessage
+                        : '通过 GitHub Releases 获取最新版本',
+                    trailing: _checkingUpdate
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.chevron_right_rounded),
+                    onTap: _checkingUpdate ? null : _checkUpdate,
+                  ),
+                  const _SettingsDivider(),
+                ],
                 _SettingsRow(
-                  leading: const _RowIcon(Icons.sync_rounded),
-                  title: _checkingUpdate ? '正在检查更新…' : '检查更新',
-                  subtitle: _updateMessage.isNotEmpty
-                      ? _updateMessage
-                      : '通过 GitHub Releases 获取最新版本',
-                  trailing: _checkingUpdate
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.chevron_right_rounded),
-                  onTap: _checkingUpdate ? null : _checkUpdate,
+                  leading: const _RowIcon(Icons.info_outline_rounded),
+                  title: '版本号',
+                  subtitle: HgAppMetadata.versionLabel,
+                  trailing: const SizedBox.shrink(),
                 ),
-                const _SettingsDivider(),
-              ],
-              _SettingsRow(
-                leading: const _RowIcon(Icons.info_outline_rounded),
-                title: '版本号',
-                subtitle: HgAppMetadata.versionLabel,
-                trailing: const SizedBox.shrink(),
-              ),
-              if (!kIsTv) ...[
+                if (!kIsTv) ...[
+                  const _SettingsDivider(),
+                  _SettingsRow(
+                    leading: const _RowIcon(Icons.new_releases_outlined),
+                    title: '更新记录',
+                    subtitle:
+                        '当前 ${HgAppMetadata.versionLabel} · ${HgAppMetadata.releaseTitle}',
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: _openReleaseHistory,
+                  ),
+                ],
                 const _SettingsDivider(),
                 _SettingsRow(
-                  leading: const _RowIcon(Icons.new_releases_outlined),
-                  title: '更新记录',
-                  subtitle:
-                      '当前 ${HgAppMetadata.versionLabel} · ${HgAppMetadata.releaseTitle}',
+                  leading: const _RowIcon(Icons.code_rounded),
+                  title: '关于果幕',
+                  subtitle: '产品定位、数据来源与隐私说明',
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: _openReleaseHistory,
-                ),
-              ],
-              const _SettingsDivider(),
-              _SettingsRow(
-                leading: const _RowIcon(Icons.code_rounded),
-                title: '关于果幕',
-                subtitle: '产品定位、数据来源与隐私说明',
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const AboutGuomuPage(),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AboutGuomuPage(),
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

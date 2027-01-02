@@ -36,6 +36,13 @@ import androidx.compose.ui.unit.dp
 import app.iduanju.ui.tv.TvKey
 import app.iduanju.ui.tv.theme.TvDimens
 
+/**
+ * 焦点环档位，对齐宿主 TvStyle：
+ * - [Fill]：文字型控件（按钮/tab/chip/图标按钮）只贴边发一圈主题色柔光，不再叠第二道实线内环。
+ * - [Card]：图片型卡片（海报/续播）柔光 + 一道 2.5dp 高亮内环。
+ */
+enum class TvFocusRing { Fill, Card }
+
 /** tvFocus 的结果：要挂到节点上的 Modifier 与焦点状态（组件据此切换配色）。 */
 @Stable
 class TvFocusState internal constructor(
@@ -65,6 +72,7 @@ fun tvFocus(
     showFocusRing: Boolean = true,
     scaleOnFocus: Boolean = true,
     focusScale: Float = TvDimens.FOCUS_SCALE,
+    ring: TvFocusRing = TvFocusRing.Fill,
 ): TvFocusState {
     val registry = LocalTvRegistry.current
     val scope = LocalTvFocusScope.current
@@ -104,8 +112,9 @@ fun tvFocus(
     val ringAlpha = if (!showFocusRing) 0f else if (legacy) {
         if (isFocused) 1f else 0f
     } else animateFloatAsState(if (isFocused) 1f else 0f, tween(105), label = "tvFocusRing").value
-    val accent = app.iduanju.ui.theme.IdjThemeColors.accent
-    val ring = if (showFocusRing && ringAlpha > 0f) Modifier.tvFocusHalo(shape, accent, ringAlpha) else Modifier
+    val colors = app.iduanju.ui.theme.IdjThemeColors
+    val accent = colors.accent
+    val ringModifier = if (showFocusRing && ringAlpha > 0f) Modifier.tvFocusHalo(shape, accent, ringAlpha, ring, !colors.dark) else Modifier
     val tapModifier = if (enabled) {
         Modifier.pointerInput(key, registry) {
             detectTapGestures { registry.activateByTap(key, latestEnabled, latestOnClick) }
@@ -124,7 +133,7 @@ fun tvFocus(
         .focusable(enabled = enabled || retainFocusWhenDisabled)
         .then(tapModifier)
         .graphicsLayer { scaleX = scale; scaleY = scale }
-        .then(ring)
+        .then(ringModifier)
         .semantics(mergeDescendants = true) {
             if (!enabled) disabled()
             onClick { if (latestEnabled) { latestOnClick(); true } else false }
@@ -141,23 +150,38 @@ internal fun TvFocusRegistry.activateByTap(key: String, enabled: Boolean, onClic
 }
 
 /**
- * 对齐宿主焦点环：外层强调色低透明发光环 + 内层强调色高透明细环；不再使用纯白 / 深黑对比圈。
+ * 对齐宿主焦点环：外层强调色低透明发光 + 卡片才有的内层细环；不再使用纯白 / 深黑对比圈。
+ * 发光环居中压在元素边界上（向外、向内各一半），而不是整体外扩成一圈独立外框。
  */
-internal fun Modifier.tvFocusHalo(shape: Shape, accent: Color, alpha: Float = 1f): Modifier = drawWithContent {
+internal fun Modifier.tvFocusHalo(
+    shape: Shape,
+    accent: Color,
+    alpha: Float = 1f,
+    ring: TvFocusRing = TvFocusRing.Fill,
+    light: Boolean = false,
+): Modifier = drawWithContent {
     drawContent()
     val clamped = alpha.coerceIn(0f, 1f)
     if (clamped <= 0f) return@drawWithContent
-    // 外发光：加粗、低透明，向外扩散
-    val glowPad = 4.dp.toPx()
+    // 光晕全部画在元素边界之内：外轮廓一点都不外凸，避免玻璃/白主题下变成一圈跳色外框。
+    // 6dp 描边居中压在「内缩 3dp 的形状」上，落点正好是 0~6dp 的内侧环，视觉效果等于边缘加厚同色光。
+    val inset = 3.dp.toPx()
     val glowOutline = shape.createOutline(
-        Size(size.width + glowPad * 2f, size.height + glowPad * 2f),
+        Size((size.width - inset * 2f).coerceAtLeast(0f), (size.height - inset * 2f).coerceAtLeast(0f)),
         layoutDirection,
         this,
     )
-    translate(-glowPad, -glowPad) {
-        drawOutline(glowOutline, color = accent.copy(alpha = 0.22f * clamped), style = Stroke(width = 6.dp.toPx()))
+    val glowAlpha = if (ring == TvFocusRing.Card) {
+        if (light) 0.16f else 0.22f
+    } else {
+        if (light) 0.22f else 0.30f
     }
-    // 内细环：高透明强调色实线
-    val mainOutline = shape.createOutline(size, layoutDirection, this)
-    drawOutline(mainOutline, color = accent.copy(alpha = 0.80f * clamped), style = Stroke(width = 2.5.dp.toPx()))
+    translate(inset, inset) {
+        drawOutline(glowOutline, color = accent.copy(alpha = glowAlpha * clamped), style = Stroke(width = 6.dp.toPx()))
+    }
+    // 内细环只给图片卡：文字型控件已经整块填了主题色，再叠一道实线就会变成"双层框"。
+    if (ring == TvFocusRing.Card) {
+        val mainOutline = shape.createOutline(size, layoutDirection, this)
+        drawOutline(mainOutline, color = accent.copy(alpha = 0.80f * clamped), style = Stroke(width = 2.5.dp.toPx()))
+    }
 }

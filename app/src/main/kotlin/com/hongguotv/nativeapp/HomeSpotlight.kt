@@ -48,8 +48,11 @@ internal class HomeSpotlight(
             minHeight = dp(40)
             gravity = Gravity.CENTER
             setPadding(dp(14), dp(8), dp(14), dp(8))
-            background = TvStyle.card(context, false)
-            setOnFocusChangeListener { _, focus -> background = TvStyle.card(context, focus) }
+            background = TvStyle.chip(context, false)
+            setOnFocusChangeListener { view, focus ->
+                background = TvStyle.chip(context, focus)
+                setTextColor(TvStyle.chipInk(focus, false))
+            }
             setOnClickListener { proceed() }
         }
         play = action(if (resume) "▶ 继续观看" else "▶ 开始观看") { open(true) }

@@ -105,12 +105,19 @@ fun Modifier.overlaySurface(shape: Shape): Modifier {
     val c = IdjThemeColors
     val blur = rememberWindowBlur()
     val liquid = GlassStylePref.style == GlassStyle.LIQUID
+    // 与红果宿主的弹层同一透明度：深色约 86–90% 墨底，留一点壁纸透出来，不再是死板实心板。
     val fill = c.sheet.copy(alpha = when {
-        !blur -> 0.985f
-        liquid -> 0.93f - 0.20f * GlassStylePref.strength
-        else -> 0.92f
+        !blur -> 0.90f
+        liquid -> 0.88f - 0.12f * GlassStylePref.strength
+        else -> 0.86f
     })
-    val rim = if (c.dark) Color.White.copy(0.08f) else Color.Black.copy(0.06f)
+    // 描边走主题色淡边；主题色是白（玻璃/白档）时退回中性细边，避免看着又像白框。
+    val accentWhite = c.accent.red > 0.87f && c.accent.green > 0.87f && c.accent.blue > 0.87f
+    val rim = if (accentWhite) {
+        if (c.dark) Color.White.copy(0.12f) else Color.Black.copy(0.06f)
+    } else {
+        c.accent.copy(alpha = if (c.dark) 0.26f else 0.20f)
+    }
     return this.clip(shape).background(fill)
         .border(0.6.dp, rim, shape)
 }

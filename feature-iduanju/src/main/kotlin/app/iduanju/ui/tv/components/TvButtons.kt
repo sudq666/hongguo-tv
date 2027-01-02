@@ -32,7 +32,7 @@ private val PillShape = RoundedCornerShape(50)
 private class TvButtonColors(val background: Brush, val content: Color)
 
 /**
- * 胶囊按钮：高 32dp；玻璃按钮聚焦时白底深字，其余色调保持底色；聚焦都放大 1.08 倍并加 accent 焦点环。
+ * 胶囊按钮：高 32dp；未聚焦为薄膜/淡底，聚焦整块点亮成主题色渐变 + 深墨字并带同色柔光（对齐宿主）。
  * @param key 焦点 key（testTag）
  */
 @Composable
@@ -65,11 +65,16 @@ fun TvButton(
 }
 
 private fun buttonColors(tone: TvButtonTone, isFocused: Boolean, c: IdjColors): TvButtonColors = when (tone) {
-        TvButtonTone.Primary -> if (isFocused) TvButtonColors(SolidColor(Color.White), c.bg)
-        else TvButtonColors(Brush.horizontalGradient(listOf(c.accent, c.accentWarm)), c.onAccent)
+        // 主按钮：未聚焦淡底 + 主题色字，聚焦整块点亮成主题色渐变 + 深墨字（对齐宿主焦点态）。
+        TvButtonTone.Primary -> if (isFocused) TvButtonColors(accentFill(c), c.onAccent)
+        else TvButtonColors(SolidColor(c.accentSoft), c.accent)
         TvButtonTone.Light -> TvButtonColors(SolidColor(c.text), c.bg)
         TvButtonTone.Danger -> if (isFocused) TvButtonColors(SolidColor(Color.White), c.danger)
         else TvButtonColors(SolidColor(c.danger), c.onAccent)
-        TvButtonTone.Glass -> if (isFocused) TvButtonColors(SolidColor(c.text), c.bg)
+        // 玻璃按钮：未聚焦薄膜，聚焦整块点亮成主题色渐变 + 深墨字。
+        TvButtonTone.Glass -> if (isFocused) TvButtonColors(accentFill(c), c.onAccent)
         else TvButtonColors(SolidColor(Color.White.copy(alpha = 0.07f)), c.text)
     }
+
+/** 焦点实心底：主题色 → 副色横向渐变，全站同一套。 */
+internal fun accentFill(c: IdjColors): Brush = Brush.horizontalGradient(listOf(c.accent, c.accentWarm))

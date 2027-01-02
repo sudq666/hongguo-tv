@@ -218,20 +218,34 @@ class _TopBar extends StatelessWidget {
                       vertical: 9,
                     ),
                     decoration: BoxDecoration(
+                      gradient: focused
+                          ? LinearGradient(
+                              colors: [kTvOrange, kTvOrangeSoft],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                            )
+                          : null,
                       color: focused
-                          ? kTvSurfaceHigh
+                          ? null
                           : selected
                               ? kTvOrange.withValues(alpha: 0.13)
                               : Colors.transparent,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: focused
-                            ? kTvOrange.withValues(alpha: 0.35)
-                            : selected
-                                ? kTvOrange.withValues(alpha: 0.7)
-                                : Colors.transparent,
-                        width: focused ? 2 : 1.2,
+                        color: !focused && selected
+                            ? kTvOrange.withValues(alpha: 0.7)
+                            : Colors.transparent,
+                        width: 1.2,
                       ),
+                      boxShadow: focused
+                          ? [
+                              BoxShadow(
+                                color: kTvOrange.withValues(alpha: kTvGlow),
+                                blurRadius: 14,
+                                spreadRadius: 2,
+                              ),
+                            ]
+                          : const [],
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -241,7 +255,7 @@ class _TopBar extends StatelessWidget {
                             width: 6,
                             height: 6,
                             decoration: BoxDecoration(
-                              color: kTvOrange,
+                              color: focused ? kTvOnAccent : kTvOrange,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -250,9 +264,9 @@ class _TopBar extends StatelessWidget {
                         Text(
                           _TvRootPageState._tabs[i],
                           style: TextStyle(
-                            color: selected || focused
-                                ? kTvText
-                                : kTvMuted,
+                            color: focused
+                                ? kTvOnAccent
+                                : (selected ? kTvText : kTvMuted),
                             fontSize: 15.5,
                             fontWeight: selected || focused
                                 ? FontWeight.w800
@@ -456,15 +470,17 @@ class _HeroCard extends StatelessWidget {
               color: kTvSurface,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: focused ? kTvOrange : const Color(0xFF343644),
-                width: focused ? 3 : 1,
+                color: focused
+                    ? kTvOrange.withValues(alpha: 0.80)
+                    : const Color(0xFF343644),
+                width: focused ? 2.5 : 1,
               ),
               boxShadow: focused
                   ? [
                       BoxShadow(
-                        color: kTvOrange.withValues(alpha: 0.28),
-                        blurRadius: 26,
-                        offset: const Offset(0, 8),
+                        color: kTvOrange.withValues(alpha: kTvGlow * 0.75),
+                        blurRadius: 18,
+                        spreadRadius: 2,
                       ),
                     ]
                   : const [],
@@ -651,7 +667,7 @@ class _HeroCard extends StatelessWidget {
                     ),
                     child: Icon(
                       Icons.play_arrow_rounded,
-                      color: kTvText,
+                      color: focused ? kTvOnAccent : kTvText,
                       size: 25,
                     ),
                   ),
@@ -1725,7 +1741,7 @@ class _QrSearchDialog extends StatelessWidget {
               width: 580,
               padding: const EdgeInsets.all(28),
               decoration: BoxDecoration(
-                color: kTvSurface,
+                color: kTvModal,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: kTvLine, width: 1.5),
               ),

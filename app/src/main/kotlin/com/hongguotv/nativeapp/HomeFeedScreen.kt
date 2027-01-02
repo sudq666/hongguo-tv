@@ -164,15 +164,17 @@ internal class HomeFeedScreen(
             }
             minHeight = dp(44)
             setPadding(dp(10), dp(10), dp(10), dp(10))
-            background = TvStyle.card(activity, false)
+            background = TvStyle.chip(activity, false)
             setOnFocusChangeListener { _, _ -> paintButton(this) }
             setOnClickListener { action() }
         }
 
     private fun paintButton(button: TextView) {
-        button.background = TvStyle.card(activity, button.hasFocus(), button.isSelected)
-        button.setTextColor(if (button.isSelected) TvVisual.accent else TvStyle.text)
-        button.setTypeface(null, if (button.isSelected) Typeface.BOLD else Typeface.NORMAL)
+        val focused = button.hasFocus()
+        val selected = button.isSelected
+        button.background = TvStyle.chip(activity, focused, selected)
+        button.setTextColor(TvStyle.chipInk(focused, selected))
+        button.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
     }
 
     // 组装首页布局和点击事件；分类栏、内容区、操作栏按纵向排列。

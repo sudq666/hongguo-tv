@@ -26,6 +26,21 @@ final GlobalKey<NavigatorState> guomuNavigatorKey = GlobalKey<NavigatorState>(
 const MethodChannel _tvSettingsChannel = MethodChannel('com.guomu.huangguo/tv');
 bool _tvSettingsBound = false;
 
+/// 宿主「果幕 · 设置与账号」直达时压进来的那条设置页路由。
+///
+/// 宿主在内嵌页首帧起来前会按 0ms / 1500ms / 4000ms 连发几次 openSettings
+/// （见 GuomuFlutterActivity.requestSettingsPage），Dart 侧如果不判重，
+/// 每收到一次就 push 一层设置页，用户就会出现"按一次返回还在设置里、
+/// 要连按两次三次才退出去"。这里用这条记录做幂等：栈里已有宿主直达的
+/// 设置页时直接回 true，不再压第二层。
+Route<void>? _hostSettingsRoute;
+
+/// 设置页以「宿主直达」身份退出前调用：把上面的路由记录清掉，
+/// 否则内嵌页关掉后记录残留，宿主下次再点「果幕 · 设置与账号」会被判重吃掉。
+void releaseHostSettingsRoute() {
+  _hostSettingsRoute = null;
+}
+
 /// 宿主 → 果幕：`openSettings` 打开果幕自己的设置页（账号 / 播放与缓存 / 通知 / 权限）。
 ///
 /// 果幕原本只在手机形态暴露设置与账号，TV 层没有入口；红果这边按统一收口的要求，
@@ -51,19 +66,26 @@ void _bindTvSettingsChannel() {
     if (call.method != 'openSettings') return null;
     final navigator = guomuNavigatorKey.currentState;
     if (navigator == null) return false;
-    await navigator.push(
-      MaterialPageRoute<void>(builder: (_) => const SettingsPage()),
+    // 宿主会重发 openSettings，栈里已经有宿主直达的设置页就不再叠一层。
+    if (_hostSettingsRoute != null) return true;
+    final route = MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'guomu-host-settings'),
+      // fromHost：这条设置页底下垫着的是果幕电视首页，一次返回必须直接回
+      // 红果宿主的开发者模式面板，而不是先退回果幕首页再退一次。
+      builder: (_) => const SettingsPage(fromHost: true),
+    );
+    _hostSettingsRoute = route;
+    unawaited(
+      navigator.push(route).whenComplete(() {
+        if (_hostSettingsRoute == route) _hostSettingsRoute = null;
+      }),
     );
     return true;
   });
 }
 
 class GuomuApp extends StatelessWidget {
-  const GuomuApp({
-    super.key,
-    required this.preferences,
-    this.tvMode = false,
-  });
+  const GuomuApp({super.key, required this.preferences, this.tvMode = false});
 
   final SharedPreferences preferences;
   final bool tvMode;
@@ -160,37 +182,38 @@ class _GuomuMaterialApp extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: guomuHostThemeTick,
       builder: (context, _, _) => MaterialApp(
-      title: '果幕 · Dramora',
-      debugShowCheckedModeBanner: false,
-      navigatorKey: guomuNavigatorKey,
-      theme: buildHgTheme(Brightness.light),
-      darkTheme: buildHgTheme(Brightness.dark),
-      // 电视形态不再强制深色：宿主「外观」切到浅色后，果幕必须跟着变浅，
-      // 否则三套界面拼在一起深浅都不一致。HgPalette 由宿主通道同步。
-      themeMode: tvMode
-          ? (HgPalette.isDark ? ThemeMode.dark : ThemeMode.light)
-          : themeMode,
-      navigatorObservers: [hgRouteObserver],
-      scrollBehavior: const _HgScrollBehavior(),
-      locale: const Locale('zh', 'CN'),
-      supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      builder: (context, child) {
-        final dark = Theme.of(context).brightness == Brightness.dark;
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-              .copyWith(
-                statusBarColor: Colors.transparent,
-                systemNavigationBarColor: Colors.transparent,
-              ),
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
-      home: const TvRootPage(),
+        title: '果幕 · Dramora',
+        debugShowCheckedModeBanner: false,
+        navigatorKey: guomuNavigatorKey,
+        theme: buildHgTheme(Brightness.light),
+        darkTheme: buildHgTheme(Brightness.dark),
+        // 电视形态不再强制深色：宿主「外观」切到浅色后，果幕必须跟着变浅，
+        // 否则三套界面拼在一起深浅都不一致。HgPalette 由宿主通道同步。
+        themeMode: tvMode
+            ? (HgPalette.isDark ? ThemeMode.dark : ThemeMode.light)
+            : themeMode,
+        navigatorObservers: [hgRouteObserver],
+        scrollBehavior: const _HgScrollBehavior(),
+        locale: const Locale('zh', 'CN'),
+        supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (context, child) {
+          final dark = Theme.of(context).brightness == Brightness.dark;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value:
+                (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+                    .copyWith(
+                      statusBarColor: Colors.transparent,
+                      systemNavigationBarColor: Colors.transparent,
+                    ),
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
+        home: const TvRootPage(),
       ),
     );
   }

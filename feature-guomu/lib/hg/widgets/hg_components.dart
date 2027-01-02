@@ -558,8 +558,9 @@ class _DramaBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final isOriginal = label.contains('原创');
     final isNew = label.contains('新片');
+    // 原创 / 热播一律红底白字，不跟主题色：主题色选到白或玻璃会变成白底白字。
     final background = isOriginal
-        ? HgColors.orange
+        ? const Color(0xFFE53935)
         : isNew
         ? const Color(0xFFFFB84D)
         : const Color(0xFF2B2B2E);

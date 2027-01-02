@@ -310,7 +310,7 @@ class _GuomuLaunchApp extends StatelessWidget {
                     FilledButton(
                       onPressed: onRetry,
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF5EEAD4),
+                        backgroundColor: HgPalette.accent,
                         foregroundColor: const Color(0xFF04121A),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 28,
@@ -320,11 +320,11 @@ class _GuomuLaunchApp extends StatelessWidget {
                       child: const Text('重新加载'),
                     )
                   else
-                    const SizedBox(
+                    SizedBox(
                       width: 22,
                       height: 22,
                       child: CircularProgressIndicator(
-                        color: Color(0xFF5EEAD4),
+                        color: HgPalette.accent,
                         strokeWidth: 2.4,
                       ),
                     ),

@@ -28,7 +28,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -192,8 +194,8 @@ private fun EntryFieldButton(session: TvTextEntrySession) {
         }
     }
     val focus = tvFocus(TEXT_FIELD_KEY, { session.isEditing = true; session.isRevealing = false }, shape = KeyShape)
-    val background = if (focus.focused) c.text else Color.White.copy(alpha = 0.07f)
-    val tint = if (focus.focused) c.bg else c.text
+    val background = if (focus.focused) accentFill(c) else SolidColor(Color.White.copy(alpha = 0.07f))
+    val tint = if (focus.focused) c.onAccent else c.text
     Box(
         focus.modifier.fillMaxWidth().height(36.dp).background(background, KeyShape).border(1.dp, c.glassBorder, KeyShape).padding(horizontal = TvDimens.spaceMd),
         contentAlignment = Alignment.CenterStart,
@@ -259,13 +261,13 @@ private fun RowScope.EntryKey(key: String, label: String, modifier: Modifier, is
     val focus = tvFocus(key = key, onClick = onClick, shape = KeyShape, zone = "text:keyboard")
     val c = IdjThemeColors
     val bg = when {
-        focus.focused -> c.text
-        isPrimary -> c.accent
-        isSelected -> c.accentSoft
-        else -> Color.White.copy(alpha = 0.07f)
+        focus.focused -> accentFill(c)
+        isPrimary -> SolidColor(c.accent)
+        isSelected -> SolidColor(c.accentSoft)
+        else -> SolidColor(Color.White.copy(alpha = 0.07f))
     }
     val tint = when {
-        focus.focused -> c.bg
+        focus.focused -> c.onAccent
         isPrimary -> c.onAccent
         isSelected -> c.accent
         else -> c.text

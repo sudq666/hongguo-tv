@@ -102,10 +102,11 @@ internal class TvSearchPanel(
             minHeight = dp(36)
             setTextColor(TvStyle.text)
             setPadding(dp(4), dp(6), dp(4), dp(6))
-            background = TvStyle.card(context, false)
+            background = TvStyle.chip(context, false)
             setOnFocusChangeListener { _, focused ->
-                background = TvStyle.shape(context, if (focused) TvStyle.accent else TvStyle.surface, if (focused) TvStyle.accent else TvStyle.outline, radius = 5)
-                setTextColor(TvStyle.text)
+                // 原来聚焦是"主题色实底 + 主题色描边 + 仍用白字"，既是白框又白底白字。
+                background = TvStyle.chip(context, focused)
+                setTextColor(TvStyle.chipInk(focused, false))
             }
             setOnClickListener(click)
         }

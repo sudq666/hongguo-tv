@@ -17,6 +17,23 @@ abstract final class HgPalette {
     if (accent2 != null) HgPalette.accent2 = accent2;
     if (dark != null) HgPalette.isDark = dark;
   }
+
+  /// 弹层底：和红果宿主的弹层是同一种玻璃（深色 80% 墨底、浅色 94% 白底）。
+  /// 之前弹窗写死 #1C1C1E / 纯白，既不跟主题也不跟宿主的通透度，看着像一块死色板。
+  static Color get modalFill =>
+      isDark ? const Color(0xCC0B0F19) : const Color(0xF0FFFFFF);
+
+  /// 弹层描边：主题色淡边；主题色本身是白（玻璃/白档）时退回中性细边，避免又变成白框。
+  static Color get modalRim {
+    final c = accent;
+    final white = c.r > 0.87 && c.g > 0.87 && c.b > 0.87;
+    if (white) {
+      return isDark
+          ? const Color(0x1FFFFFFF)
+          : const Color(0x0F101A30);
+    }
+    return c.withValues(alpha: isDark ? 0.26 : 0.20);
+  }
 }
 
 abstract final class HgColors {
@@ -238,20 +255,24 @@ ThemeData buildHgTheme(Brightness brightness) {
       }),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: dark ? const Color(0xFF181818) : Colors.white,
-      modalBackgroundColor: dark ? const Color(0xFF181818) : Colors.white,
+      backgroundColor: HgPalette.modalFill,
+      modalBackgroundColor: HgPalette.modalFill,
       surfaceTintColor: Colors.transparent,
       dragHandleColor: dark ? const Color(0xFF5A5A5E) : const Color(0xFFD2D2D7),
       dragHandleSize: const Size(38, 4),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(color: HgPalette.modalRim, width: 0.6),
       ),
       showDragHandle: false,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: dark ? const Color(0xFF1C1C1E) : Colors.white,
+      backgroundColor: HgPalette.modalFill,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: HgPalette.modalRim, width: 0.6),
+      ),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

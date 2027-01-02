@@ -277,8 +277,8 @@ class TvTools(private val activity: Activity) {
                         setPadding(dp(10), dp(10), dp(10), dp(10))
                         contentDescription = value
                         fun paint(focused: Boolean) {
-                            setTextColor(if (index == selected) TvStyle.accent else TvStyle.text)
-                            background = TvStyle.card(activity, focused, index == selected)
+                            setTextColor(TvStyle.chipInk(focused, index == selected))
+                            background = TvStyle.chip(activity, focused, index == selected)
                         }
                         paint(false)
                         setOnFocusChangeListener { _, focused -> paint(focused) }
