@@ -381,7 +381,7 @@ class _TvPlayerPageState extends State<TvPlayerPage> {
           children: [
             const TvBrand(),
             const SizedBox(height: 26),
-            const SizedBox(
+            SizedBox(
               width: 30,
               height: 30,
               child: CircularProgressIndicator(
@@ -405,7 +405,7 @@ class _TvPlayerPageState extends State<TvPlayerPage> {
               '《${widget.detail.title}》',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 color: kTvMuted,
                 fontSize: 12.5,
                 decoration: TextDecoration.none,
@@ -434,14 +434,14 @@ class _TvPlayerPageState extends State<TvPlayerPage> {
                     width: 1.5,
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.video_file_outlined,
                   color: kTvOrangeSoft,
                   size: 32,
                 ),
               ),
               const SizedBox(height: 17),
-              const Text(
+              Text(
                 '本集暂时播放不了',
                 style: TextStyle(
                   color: kTvText,
@@ -456,7 +456,7 @@ class _TvPlayerPageState extends State<TvPlayerPage> {
                 textAlign: TextAlign.center,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: kTvMuted,
                   fontSize: 13.5,
                   height: 1.55,
@@ -670,7 +670,7 @@ class _TvPlayerPageState extends State<TvPlayerPage> {
                                     FractionallySizedBox(
                                       alignment: Alignment.centerLeft,
                                       widthFactor: progress,
-                                      child: const ColoredBox(color: kTvOrange),
+                                      child: ColoredBox(color: kTvOrange),
                                     ),
                                     Align(
                                       alignment: Alignment(
@@ -680,7 +680,7 @@ class _TvPlayerPageState extends State<TvPlayerPage> {
                                       child: Container(
                                         width: 11,
                                         height: 11,
-                                        decoration: const BoxDecoration(
+                                        decoration: BoxDecoration(
                                           color: Colors.white,
                                           shape: BoxShape.circle,
                                           boxShadow: [
@@ -710,7 +710,7 @@ class _TvPlayerPageState extends State<TvPlayerPage> {
                           ),
                           if (controller.isBuffering) ...[
                             const SizedBox(width: 12),
-                            const SizedBox(
+                            SizedBox(
                               width: 13,
                               height: 13,
                               child: CircularProgressIndicator(

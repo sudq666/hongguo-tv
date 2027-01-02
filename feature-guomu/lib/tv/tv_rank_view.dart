@@ -85,7 +85,7 @@ class _TvRankViewState extends State<TvRankView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '榜单',
                 style: TextStyle(
                   color: kTvText,
@@ -99,7 +99,7 @@ class _TvRankViewState extends State<TvRankView> {
               const SizedBox(height: 4),
               Text(
                 meta.$3,
-                style: const TextStyle(
+                style: TextStyle(
                   color: kTvMuted,
                   fontSize: 12,
                   decoration: TextDecoration.none,
@@ -157,7 +157,7 @@ class _TvRankViewState extends State<TvRankView> {
         children: [
           _RankHero(item: items.first, onTap: () => _open(0)),
           const SizedBox(height: 22),
-          const Text(
+          Text(
             '本期完整榜单',
             style: TextStyle(
               color: kTvText,
@@ -227,10 +227,10 @@ class _RankHero extends StatelessWidget {
                   color: kTvOrange,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
+                child: Text(
                   'TOP 01',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: kTvText,
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.6,
@@ -249,8 +249,8 @@ class _RankHero extends StatelessWidget {
                     item.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: kTvText,
                       fontSize: 23,
                       height: 1.16,
                       fontWeight: FontWeight.w900,
@@ -263,8 +263,8 @@ class _RankHero extends StatelessWidget {
                     _rankMeta(item),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white70,
+                    style: TextStyle(
+                      color: kTvMuted,
                       fontSize: 11,
                       decoration: TextDecoration.none,
                     ),
@@ -280,8 +280,8 @@ class _RankHero extends StatelessWidget {
                       const SizedBox(width: 3),
                       Text(
                         item.score.toStringAsFixed(1),
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: kTvText,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           decoration: TextDecoration.none,
@@ -290,8 +290,8 @@ class _RankHero extends StatelessWidget {
                       const SizedBox(width: 12),
                       Text(
                         '${item.metricLabel} ${formatCount(item.metricValue)}',
-                        style: const TextStyle(
-                          color: Colors.white70,
+                        style: TextStyle(
+                          color: kTvMuted,
                           fontSize: 10.5,
                           decoration: TextDecoration.none,
                         ),
@@ -307,7 +307,7 @@ class _RankHero extends StatelessWidget {
               child: Text(
                 '01',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.22),
+                  color: kTvFilm(0.22),
                   fontSize: 74,
                   height: 0.9,
                   fontWeight: FontWeight.w900,
@@ -382,7 +382,7 @@ class _RankRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: focused ? Colors.white : kTvText,
+                        color: focused ? kTvText : kTvText,
                         fontSize: 14.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.2,

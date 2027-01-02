@@ -1,10 +1,29 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+/// 运行时主题令牌。
+///
+/// 默认值与红果宿主的「深色」主题一致；内嵌进宿主后由 `com.guomu.huangguo/tv`
+/// 通道的 `getHostTheme` 覆盖成红果「外观」里当前生效的强调色/副色与深浅，
+/// 这样果幕的焦点色、选中态与红果设置保持同一套，不在模块内写死青色。
+abstract final class HgPalette {
+  static Color accent = const Color(0xFF5EEAD4);
+  static Color accent2 = const Color(0xFF7C8CFF);
+  static bool isDark = true;
+
+  /// 宿主外观变化后同步（每次进入内嵌页都会重新拉一次）。
+  static void apply({Color? accent, Color? accent2, bool? dark}) {
+    if (accent != null) HgPalette.accent = accent;
+    if (accent2 != null) HgPalette.accent2 = accent2;
+    if (dark != null) HgPalette.isDark = dark;
+  }
+}
+
 abstract final class HgColors {
   // 统一外观：与红果宿主同一套令牌（底色 #070B16 / 字 #EEF3FF / 主题色青 #5EEAD4 → 靛 #7C8CFF）。
-  static const orange = Color(0xFF5EEAD4);
-  static const orangeSoft = Color(0xFF7C8CFF);
+  // 主题色走 HgPalette 运行时值，默认即宿主深色主题那一套。
+  static Color get orange => HgPalette.accent;
+  static Color get orangeSoft => HgPalette.accent2;
   static const gold = Color(0xFFFFC740);
   static const lavender = Color(0xFF94A3C4);
   static const ink = Color(0xFF0E1728);
@@ -241,7 +260,7 @@ ThemeData buildHgTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
+    progressIndicatorTheme: ProgressIndicatorThemeData(
       color: HgColors.orange,
     ),
     dividerTheme: DividerThemeData(

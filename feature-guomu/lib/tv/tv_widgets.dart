@@ -2,20 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../hg/models/hg_models.dart';
+import '../hg/theme/hg_theme.dart';
 import '../hg/widgets/secure_cover.dart';
 
 /// 果幕 TV 外观令牌：直接对齐红果宿主（StarScout tv.css）的一套值，
 /// 三套界面内嵌进同一个红果后必须像同一个应用：底色 #070B16、面板白 5.5%~10% 薄膜、
-/// 字 #EEF3FF / #94A3C4、主题色青 #5EEAD4 → 靛 #7C8CFF（与宿主默认强调色一致）。
+/// 字 #EEF3FF / #94A3C4。
 const Color kTvBg = Color(0xFF070B16);
 // 面板薄膜：白 5.5% 叠壁纸；聚焦 raised 白 10%；描边白 12%。
-const Color kTvSurface = Color(0x0EFFFFFF);
-const Color kTvSurfaceHigh = Color(0x1AFFFFFF);
-const Color kTvOrange = Color(0xFF5EEAD4);
-const Color kTvOrangeSoft = Color(0xFF7C8CFF);
-const Color kTvText = Color(0xFFEEF3FF);
-const Color kTvMuted = Color(0xFF94A3C4);
-const Color kTvLine = Color(0x1FFFFFFF);
+// 宿主「外观主题」切浅色时这些令牌一律翻成"黑薄膜/深字"，否则白字压浅底会糊成一片。
+Color get kTvSurface =>
+    HgPalette.isDark ? const Color(0x0EFFFFFF) : const Color(0x0D000000);
+Color get kTvSurfaceHigh =>
+    HgPalette.isDark ? const Color(0x1AFFFFFF) : const Color(0x14000000);
+// 主题色/副色不写死：跟宿主「外观」里当前生效的强调色，见 HgPalette。
+Color get kTvOrange => HgPalette.accent;
+Color get kTvOrangeSoft => HgPalette.accent2;
+Color get kTvText =>
+    HgPalette.isDark ? const Color(0xFFEEF3FF) : const Color(0xFF0E1728);
+Color get kTvMuted =>
+    HgPalette.isDark ? const Color(0xFF94A3C4) : const Color(0xFF5B6B8C);
+Color get kTvLine =>
+    HgPalette.isDark ? const Color(0x1FFFFFFF) : const Color(0x14000000);
+
+/// 半透薄膜叠加：深色叠白，浅色叠黑（透明度减半，避免在浅壁上发脏）。
+Color kTvFilm(double alpha) => HgPalette.isDark
+    ? Colors.white.withValues(alpha: alpha)
+    : Colors.black.withValues(alpha: alpha * 0.5);
 
 /// A remote-friendly press target. It owns focus, shows a strong focus state,
 /// and activates on OK / Enter / Space / gamepad A.
@@ -97,7 +110,7 @@ class TvBrand extends StatelessWidget {
           height: compact ? 30 : 34,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [kTvOrange, kTvOrangeSoft],
@@ -137,7 +150,7 @@ class TvBrand extends StatelessWidget {
               borderRadius: BorderRadius.circular(5),
               border: Border.all(color: kTvOrange.withValues(alpha: 0.55)),
             ),
-            child: const Text(
+            child: Text(
               'TV',
               style: TextStyle(
                 color: kTvOrangeSoft,
@@ -239,8 +252,8 @@ class TvPosterCard extends StatelessWidget {
                               item.episodeLabel,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: kTvText,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                                 height: 1.2,
@@ -265,8 +278,8 @@ class TvPosterCard extends StatelessWidget {
                               ),
                               child: Text(
                                 badge,
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: kTvText,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
                                   height: 1.2,
@@ -298,8 +311,8 @@ class TvPosterCard extends StatelessWidget {
                                   const SizedBox(width: 2),
                                   Text(
                                     item.score.toStringAsFixed(1),
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: kTvText,
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
                                       height: 1.2,
@@ -321,7 +334,7 @@ class TvPosterCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: focused ? Colors.white : const Color(0xFFE7E3DE),
+                      color: focused ? kTvText : kTvText,
                       fontSize: 13.5,
                       fontWeight: focused ? FontWeight.w800 : FontWeight.w600,
                       height: 1.22,
@@ -375,7 +388,7 @@ class TvActionButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
             decoration: BoxDecoration(
               gradient: primary
-                  ? const LinearGradient(
+                  ? LinearGradient(
                       colors: [kTvOrange, kTvOrangeSoft],
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
@@ -501,7 +514,7 @@ class TvLoading extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(
+          SizedBox(
             width: 30,
             height: 30,
             child: CircularProgressIndicator(
@@ -513,7 +526,7 @@ class TvLoading extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             message,
-            style: const TextStyle(
+            style: TextStyle(
               color: kTvMuted,
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -563,14 +576,14 @@ class TvError extends StatelessWidget {
                 color: kTvOrange.withValues(alpha: 0.14),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.wifi_tethering_error_rounded,
                 color: kTvOrangeSoft,
                 size: 28,
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               '内容暂时没加载出来',
               style: TextStyle(
                 color: kTvText,
@@ -585,7 +598,7 @@ class TvError extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 color: kTvMuted,
                 fontSize: 13.5,
                 height: 1.5,

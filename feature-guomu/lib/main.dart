@@ -19,15 +19,34 @@ import 'hg/theme/hg_theme.dart';
 /// layout, so the same package still runs on a phone.
 const MethodChannel _hostChannel = MethodChannel('com.guomu.huangguo/tv');
 
+/// 宿主外观变化时递增，用来让 MaterialApp 重建主题。
+final ValueNotifier<int> guomuHostThemeTick = ValueNotifier<int>(0);
+
 /// Test-only override, reachable through `--dart-define=GUOMU_FORCE_TV=true`.
 const bool _forceTv = bool.fromEnvironment('GUOMU_FORCE_TV');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _installErrorHandlers();
+  // 宿主会在通道上主动推 hostTheme（见 hg/app.dart 的 _bindTvSettingsChannel：
+  // com.guomu.huangguo/tv 只有一个 handler，宿主推送统一在那里处理）。
   // Nothing may be awaited before the first frame: a slow or missing platform
   // reply must never leave the user staring at a blank screen.
   runApp(const _GuomuBootstrapApp());
+}
+
+/// 应用宿主推来的外观快照：强调色/副色/深浅，并让 MaterialApp 重建主题。
+void applyGuomuHostTheme(Object? raw) {
+  if (raw is! Map) return;
+  final accent = raw['accent'];
+  final accent2 = raw['accent2'];
+  final dark = raw['dark'];
+  HgPalette.apply(
+    accent: accent is int ? Color(accent & 0xFFFFFFFF) : null,
+    accent2: accent2 is int ? Color(accent2 & 0xFFFFFFFF) : null,
+    dark: dark is bool ? dark : null,
+  );
+  guomuHostThemeTick.value++;
 }
 
 Future<bool> _detectTvMode() async {
@@ -44,6 +63,22 @@ Future<bool> _detectTvMode() async {
     // 宿主主线程忙（首次挂载 FlutterView 可能卡若干秒）会让 isTv 回包晚于超时，
     // 这种情况下必须按电视形态兜底，绝不能回落手机壳（RootShell）。
     return true;
+  }
+}
+
+/// 读取宿主「外观」里当前生效的强调色/副色与深浅，写进 [HgPalette]。
+///
+/// 果幕原本把主题色写死成宿主默认青，宿主换成别的主题或自定义强调色后，
+/// 果幕的焦点环、选中态就跟红果对不上。通道缺失（独立运行/旧宿主）时保持默认值。
+Future<void> _syncHostTheme() async {
+  if (kIsWeb) return;
+  try {
+    final theme = await _hostChannel
+        .invokeMapMethod<String, Object?>('getHostTheme')
+        .timeout(const Duration(seconds: 3));
+    if (theme != null) applyGuomuHostTheme(theme);
+  } catch (error) {
+    debugPrint('Guomu host theme sync skipped: $error');
   }
 }
 
@@ -132,6 +167,8 @@ class _GuomuBootstrapAppState extends State<_GuomuBootstrapApp> {
     final tvMode = await _detectTvMode();
     if (!mounted) return;
     if (_tvMode != tvMode) setState(() => _tvMode = tvMode);
+    await _syncHostTheme();
+    if (mounted) setState(() {});
     await _configureSystemChrome(tvMode);
 
     try {

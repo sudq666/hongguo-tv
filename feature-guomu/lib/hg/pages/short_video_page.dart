@@ -2248,7 +2248,7 @@ class _PlaybackSpeedSheet extends StatelessWidget {
                     color: HgColors.orange.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(99),
                   ),
-                  child: const Text(
+                  child: Text(
                     '长按锁定 2x',
                     style: TextStyle(
                       color: HgColors.orange,
@@ -2375,7 +2375,7 @@ class _HiddenPlayerProgress extends StatelessWidget {
             child: FractionallySizedBox(
               widthFactor: fraction.clamp(0.0, 1.0),
               heightFactor: 1,
-              child: const ColoredBox(color: HgColors.orange),
+              child: ColoredBox(color: HgColors.orange),
             ),
           ),
         ],
@@ -2620,7 +2620,7 @@ class _WatchAllBar extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(18, 0, 14, 0),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.playlist_play_rounded,
                     color: HgColors.orange,
                     size: 21,
@@ -2640,7 +2640,7 @@ class _WatchAllBar extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Text(
+                  Text(
                     '选集',
                     style: TextStyle(
                       color: HgColors.orange,

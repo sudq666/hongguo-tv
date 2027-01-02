@@ -101,6 +101,15 @@ object TvStyle {
     private var accentGlass: Boolean = false
     private var wallpaperChoice: String = "aurora"
 
+    /**
+     * 已解析外观快照的键名，必须是 `appearance` 偏好内的固定字段；
+     * feature-iduanju 的 IdjHostTheme 用同样的字面量读取，改这里要同步改那边。
+     */
+    private const val KEY_RESOLVED_ACCENT = "r_accent"
+    private const val KEY_RESOLVED_ACCENT2 = "r_accent2"
+    private const val KEY_RESOLVED_DARK = "r_dark"
+    private const val KEY_RESOLVED_GLASS = "r_glass"
+
     private fun prefs(context: Context) = context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
 
     fun load(context: Context) {
@@ -120,12 +129,31 @@ object TvStyle {
             else -> legacyWallpaperKeys[saved] ?: current.wallpaper
         }
         if (wallpaperChoice == "local" && !LocalWallpaper.exists(context)) wallpaperChoice = current.wallpaper
+        publishResolved(context)
+    }
+
+    /**
+     * 把「已解析」的实际外观写成快照供内嵌模块读取。
+     *
+     * i短剧是同进程的独立 Compose 模块，编译上不能依赖 app 模块的 TvStyle，
+     * 而 `accent`/`accent2` 偏好里存的是「覆盖值」（0 = 跟随主题默认色），
+     * 模块只读覆盖值时会拿不到深浅主题各自的默认强调色，表现为焦点配色和红果对不上。
+     * 这里在每次外观变化后把最终生效的颜色落盘，模块直接读快照即可与宿主完全一致。
+     */
+    fun publishResolved(context: Context) {
+        prefs(context).edit()
+            .putInt(KEY_RESOLVED_ACCENT, accent)
+            .putInt(KEY_RESOLVED_ACCENT2, accent2)
+            .putBoolean(KEY_RESOLVED_DARK, !isLight)
+            .putBoolean(KEY_RESOLVED_GLASS, accentGlass)
+            .apply()
     }
 
     fun select(context: Context, palette: Palette) {
         // 只换深浅模式，背景图由「背景图」那一项单独决定（与 StarScout 一致）。
         current = palette
         prefs(context).edit().putString("theme", palette.id).apply()
+        publishResolved(context)
     }
 
     fun setOpacity(context: Context, value: Int) {
@@ -142,6 +170,7 @@ object TvStyle {
             .putInt("accent2", accentOverride2)
             .putBoolean("accent_glass", accentGlass)
             .apply()
+        publishResolved(context)
     }
 
     fun setWallpaper(context: Context, key: String) {

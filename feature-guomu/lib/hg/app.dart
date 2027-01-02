@@ -15,6 +15,7 @@ import '../tv/tv_root_page.dart';
 import 'services/hg_announcement_service.dart';
 import 'utils/hg_download_manager.dart';
 import 'theme/hg_theme.dart';
+import '../main.dart' show guomuHostThemeTick, applyGuomuHostTheme;
 
 /// 果幕自己的导航栈。内嵌在红果里时，宿主（开发者模式面板）要能把果幕的设置页
 /// 直接压进来，所以这里保留一个全局 key，供平台通道回调使用。
@@ -33,6 +34,12 @@ void _bindTvSettingsChannel() {
   if (_tvSettingsBound) return;
   _tvSettingsBound = true;
   _tvSettingsChannel.setMethodCallHandler((call) async {
+    if (call.method == 'hostTheme') {
+      // 宿主「外观」变了会主动推过来（引擎预热复用，Dart 侧不会重启，
+      // 只靠进页面时拉一次会在通道未挂好时失败）。
+      applyGuomuHostTheme(call.arguments);
+      return true;
+    }
     if (call.method == 'goHome') {
       // 宿主复用同一份果幕引擎，再次点「播放直达」时要把导航栈退回果幕首页，
       // 不能停在上次的设置页或播放页。
@@ -149,13 +156,20 @@ class _GuomuMaterialApp extends StatelessWidget {
     final themeMode = context.watch<ThemeController>().mode;
     context.watch<SourceController>();
     _bindTvSettingsChannel();
-    return MaterialApp(
+    // 宿主改了主题色/深浅后在这里整体重建，果幕所有页面立刻换色。
+    return ValueListenableBuilder<int>(
+      valueListenable: guomuHostThemeTick,
+      builder: (context, _, _) => MaterialApp(
       title: '果幕 · Dramora',
       debugShowCheckedModeBanner: false,
       navigatorKey: guomuNavigatorKey,
       theme: buildHgTheme(Brightness.light),
       darkTheme: buildHgTheme(Brightness.dark),
-      themeMode: tvMode ? ThemeMode.dark : themeMode,
+      // 电视形态不再强制深色：宿主「外观」切到浅色后，果幕必须跟着变浅，
+      // 否则三套界面拼在一起深浅都不一致。HgPalette 由宿主通道同步。
+      themeMode: tvMode
+          ? (HgPalette.isDark ? ThemeMode.dark : ThemeMode.light)
+          : themeMode,
       navigatorObservers: [hgRouteObserver],
       scrollBehavior: const _HgScrollBehavior(),
       locale: const Locale('zh', 'CN'),
@@ -177,6 +191,7 @@ class _GuomuMaterialApp extends StatelessWidget {
         );
       },
       home: const TvRootPage(),
+      ),
     );
   }
 }

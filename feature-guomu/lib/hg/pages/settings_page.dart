@@ -420,7 +420,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       Container(
                         width: 7,
                         height: 7,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: HgColors.orange,
                           shape: BoxShape.circle,
                         ),
@@ -696,7 +696,7 @@ class _ThemeSheet extends StatelessWidget {
                           ),
                         ),
                         if (controller.mode == choice.$1)
-                          const Icon(
+                          Icon(
                             Icons.check_circle_rounded,
                             color: HgColors.orange,
                             size: 20,
@@ -787,7 +787,7 @@ class HgReleaseNotesSheet extends StatelessWidget {
                       width: 5,
                       height: 5,
                       margin: const EdgeInsets.only(top: 7),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: HgColors.orange,
                         shape: BoxShape.circle,
                       ),

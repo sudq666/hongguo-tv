@@ -25,16 +25,24 @@ object IdjHostTheme {
     private const val KEY_ACCENT2 = "accent2"
     private const val KEY_GLASS = "accent_glass"
 
+    // 宿主 TvStyle.publishResolved 写入的「最终生效」快照：accent/accent2 这两项存的是
+    // 用户覆盖值（0 = 跟随当前深浅主题默认色），只读覆盖值会让焦点配色与红果不一致，
+    // 所以优先读已解析快照，缺失时才回落到覆盖值。
+    private const val KEY_R_ACCENT = "r_accent"
+    private const val KEY_R_ACCENT2 = "r_accent2"
+    private const val KEY_R_DARK = "r_dark"
+    private const val KEY_R_GLASS = "r_glass"
+
     fun snapshot(context: Context): HostThemeSnapshot {
         val prefs = runCatching {
             context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         }.getOrNull() ?: return HostThemeSnapshot(true, 0, 0, false)
-        val dark = prefs.getString(KEY_THEME, "dark") != "light"
+        val glass = prefs.getBoolean(KEY_R_GLASS, prefs.getBoolean(KEY_GLASS, false))
         return HostThemeSnapshot(
-            dark = dark,
-            accent = prefs.getInt(KEY_ACCENT, 0),
-            accent2 = prefs.getInt(KEY_ACCENT2, 0),
-            glass = prefs.getBoolean(KEY_GLASS, false),
+            dark = prefs.getBoolean(KEY_R_DARK, prefs.getString(KEY_THEME, "dark") != "light"),
+            accent = prefs.getInt(KEY_R_ACCENT, prefs.getInt(KEY_ACCENT, 0)),
+            accent2 = prefs.getInt(KEY_R_ACCENT2, prefs.getInt(KEY_ACCENT2, 0)),
+            glass = glass,
         )
     }
 

@@ -196,7 +196,7 @@ class _TopBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 34),
       decoration: BoxDecoration(
         color: kTvSurface,
-        border: const Border(bottom: BorderSide(color: kTvLine, width: 1)),
+        border: Border(bottom: BorderSide(color: kTvLine, width: 1)),
       ),
       child: Row(
         children: [
@@ -240,7 +240,7 @@ class _TopBar extends StatelessWidget {
                           Container(
                             width: 6,
                             height: 6,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               color: kTvOrange,
                               shape: BoxShape.circle,
                             ),
@@ -251,8 +251,8 @@ class _TopBar extends StatelessWidget {
                           _TvRootPageState._tabs[i],
                           style: TextStyle(
                             color: selected || focused
-                                ? Colors.white
-                                : const Color(0xFFB9BAC6),
+                                ? kTvText
+                                : kTvMuted,
                             fontSize: 15.5,
                             fontWeight: selected || focused
                                 ? FontWeight.w800
@@ -271,10 +271,10 @@ class _TopBar extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.045),
+              color: kTvFilm(0.045),
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
@@ -502,7 +502,7 @@ class _HeroCard extends StatelessWidget {
                         color: kTvOrange.withValues(alpha: 0.75),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
@@ -514,7 +514,7 @@ class _HeroCard extends StatelessWidget {
                         Text(
                           '果幕热播',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: kTvText,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w800,
                             height: 1.2,
@@ -548,8 +548,8 @@ class _HeroCard extends StatelessWidget {
                           const SizedBox(width: 3),
                           Text(
                             banner.score.toStringAsFixed(1),
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: kTvText,
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
                               height: 1.2,
@@ -571,8 +571,8 @@ class _HeroCard extends StatelessWidget {
                         banner.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: kTvText,
                           fontSize: 23,
                           fontWeight: FontWeight.w900,
                           height: 1.18,
@@ -590,7 +590,7 @@ class _HeroCard extends StatelessWidget {
                             banner.episodeLabel.isEmpty
                                 ? '立即观看'
                                 : banner.episodeLabel,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: kTvOrangeSoft,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
@@ -642,16 +642,16 @@ class _HeroCard extends StatelessWidget {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: focused ? kTvOrange : Colors.white.withValues(alpha: 0.18),
+                      color: focused ? kTvOrange : kTvFilm(0.18),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: focused ? 0.9 : 0.35),
+                        color: kTvFilm(focused ? 0.9 : 0.35),
                         width: 1.2,
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.play_arrow_rounded,
-                      color: Colors.white,
+                      color: kTvText,
                       size: 25,
                     ),
                   ),
@@ -704,7 +704,7 @@ class _Shelf extends StatelessWidget {
                 const SizedBox(width: 9),
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: kTvText,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
@@ -716,7 +716,7 @@ class _Shelf extends StatelessWidget {
                 const Spacer(),
                 Text(
                   '${items.length} 部',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: kTvMuted,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w500,
@@ -886,7 +886,7 @@ class _TvBrowseViewState extends State<TvBrowseView> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              const Text(
+              Text(
                 '找剧',
                 style: TextStyle(
                   color: kTvText,
@@ -983,7 +983,7 @@ class _TvBrowseViewState extends State<TvBrowseView> {
             Padding(
               padding: const EdgeInsets.only(top: 17),
               child: _loadingMore
-                  ? const Padding(
+                  ? Padding(
                       padding: EdgeInsets.all(12),
                       child: SizedBox(
                         width: 24,
@@ -1002,7 +1002,7 @@ class _TvBrowseViewState extends State<TvBrowseView> {
                     ),
             ),
           if (_page >= _pages)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 15),
               child: Text(
                 '—  已到片库末尾  —',
@@ -1339,9 +1339,9 @@ class _TvSearchViewState extends State<TvSearchView> {
           padding: const EdgeInsets.fromLTRB(38, 15, 38, 11),
           child: Row(
             children: [
-              const Icon(Icons.search_rounded, color: kTvOrange, size: 28),
+              Icon(Icons.search_rounded, color: kTvOrange, size: 28),
               const SizedBox(width: 8),
-              const Text(
+              Text(
                 '搜索',
                 style: TextStyle(
                   color: kTvText,
@@ -1353,7 +1353,7 @@ class _TvSearchViewState extends State<TvSearchView> {
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'OK 呼出输入法 · 选「扫码」用手机打字 · 返回键返回',
                   style: TextStyle(
@@ -1405,8 +1405,8 @@ class _TvSearchViewState extends State<TvSearchView> {
                     child: TextField(
                     controller: _controller,
                     focusNode: _fieldFocus,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: kTvText,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       height: 1.3,
@@ -1473,7 +1473,7 @@ class _TvSearchViewState extends State<TvSearchView> {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: kTvOrange.withValues(alpha: 0.55)),
               ),
-              child: const Text(
+              child: Text(
                 '这台设备没检测到可用的输入法，呼不出键盘。装一个电视输入法（例如搜狗输入法电视版）就能打中文；'
                 '现在也可以按下键选下面的热词直接搜。',
                 style: TextStyle(
@@ -1507,7 +1507,7 @@ class _TvSearchViewState extends State<TvSearchView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (_suggestions.isNotEmpty) ...[
-              const Row(
+              Row(
                 children: [
                   Icon(Icons.subject_rounded, color: kTvOrange, size: 19),
                   SizedBox(width: 6),
@@ -1534,7 +1534,7 @@ class _TvSearchViewState extends State<TvSearchView> {
               ),
               const SizedBox(height: 22),
             ],
-            const Row(
+            Row(
               children: [
                 Icon(
                   Icons.local_fire_department_rounded,
@@ -1567,7 +1567,7 @@ class _TvSearchViewState extends State<TvSearchView> {
             ),
             const SizedBox(height: 13),
             if (_hot.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 25),
                 child: Text(
                   '热门搜索暂未加载，可以按方向键上移到输入框直接搜索。',
@@ -1604,7 +1604,7 @@ class _TvSearchViewState extends State<TvSearchView> {
           children: [
             Text(
               '没有找到“$_keyword”相关短剧',
-              style: const TextStyle(
+              style: TextStyle(
                 color: kTvText,
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
@@ -1613,7 +1613,7 @@ class _TvSearchViewState extends State<TvSearchView> {
               ),
             ),
             const SizedBox(height: 7),
-            const Text(
+            Text(
               '可以按方向键上移回到输入框，换一个片名或题材再试试。',
               style: TextStyle(
                 color: kTvMuted,
@@ -1636,7 +1636,7 @@ class _TvSearchViewState extends State<TvSearchView> {
             children: [
               Text(
                 '“$_keyword”的搜索结果',
-                style: const TextStyle(
+                style: TextStyle(
                   color: kTvText,
                   fontSize: 15.5,
                   fontWeight: FontWeight.w800,
@@ -1647,7 +1647,7 @@ class _TvSearchViewState extends State<TvSearchView> {
               const SizedBox(width: 9),
               Text(
                 '找到 ${_results.length} 部 · 方向键浏览，OK 查看详情',
-                style: const TextStyle(
+                style: TextStyle(
                   color: kTvMuted,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
@@ -1732,7 +1732,7 @@ class _QrSearchDialog extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
+                  Text(
                     '手机扫码，在手机上打字',
                     style: TextStyle(
                       color: kTvText,
@@ -1747,7 +1747,7 @@ class _QrSearchDialog extends StatelessWidget {
                     children: [
                       TvQrImage(url: url, size: 180),
                       const SizedBox(width: 26),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -1786,15 +1786,15 @@ class _QrSearchDialog extends StatelessWidget {
                   const SizedBox(height: 18),
                   SelectableText(
                     url,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: kTvText,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       decoration: TextDecoration.none,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     '手机和电视连同一台路由器即可，不走公网。',
                     style: TextStyle(
                       color: kTvMuted,

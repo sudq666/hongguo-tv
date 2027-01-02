@@ -32,8 +32,13 @@ internal class GuomuFlutterActivity : FlutterActivity() {
         window.decorView.background = TvBackdrop(this)
     }
 
-    /** TV / 播放器沿用兼容性最好的 SurfaceView 承载；透明合成由 TransparencyMode 打开。 */
-    override fun getRenderMode(): RenderMode = RenderMode.surface
+    /**
+     * 必须走 texture：SurfaceView 配 TransparencyMode.transparent 会把一个透明的
+     * SurfaceView 叠到窗口最上层——透明 SurfaceView 既吃不到 decorView 的壁纸（整页发黑），
+     * 又会让 video_player 的 SurfaceTexture 画面出不来（播放黑屏）。
+     * FlutterTextureView 走硬件合成，既能透出宿主壁纸，也能正常渲染视频纹理。
+     */
+    override fun getRenderMode(): RenderMode = RenderMode.texture
 
     override fun getTransparencyMode(): TransparencyMode = TransparencyMode.transparent
 
@@ -96,6 +101,23 @@ internal class GuomuFlutterActivity : FlutterActivity() {
         }
     }
 
+    /**
+     * 主动把宿主当前外观推给果幕。
+     *
+     * 果幕引擎是预热复用的，Dart 侧只在进程启动时跑一次 main()，那次调用发生在
+     * 通道还没注册的预热阶段，必然 MissingPluginException；而引擎复用后也不会再跑第二遍。
+     * 所以由 Activity 在挂好通道后推两次：一次立刻、一次稍后（等 Dart 第一帧注册好 handler）。
+     */
+    private fun pushHostTheme() {
+        val channel = tvChannel ?: return
+        val payload = mapOf(
+            "dark" to !TvStyle.isLight,
+            "accent" to TvStyle.accent,
+            "accent2" to TvStyle.accent2,
+        )
+        runCatching { channel.invokeMethod("hostTheme", payload) }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -109,13 +131,25 @@ internal class GuomuFlutterActivity : FlutterActivity() {
                     // 宿主就是 TV 端，固定按电视形态。
                     "isTv" -> result.success(true)
                     "showIme" -> result.success(true)
+                    // 果幕模块自己的主题令牌是写死的，进内嵌页后必须改读宿主「外观」里
+                    // 当前生效的强调色/副色与深浅，否则焦点色和红果设置对不上。
+                    "getHostTheme" -> result.success(
+                        mapOf(
+                            "dark" to !TvStyle.isLight,
+                            "accent" to TvStyle.accent,
+                            "accent2" to TvStyle.accent2,
+                        ),
+                    )
                     else -> result.notImplemented()
                 }
             }
         }
 
-        if (intent?.getStringExtra(EXTRA_START) == START_SETTINGS) {
-            // 开发者模式「果幕 · 设置与账号」直达：进场直接压果幕设置页，不再先回果幕首页/播放壳，
+        // 通道挂好就推外观；再补一次延迟推送，等 Dart 侧 handler 注册完成。
+        window.decorView.post { pushHostTheme() }
+        window.decorView.postDelayed({ pushHostTheme() }, 1200)
+
+        if (intent?.getStringExtra(EXTRA_START) == START_SETTINGS) {            // 开发者模式「果幕 · 设置与账号」直达：进场直接压果幕设置页，不再先回果幕首页/播放壳，
             // 避免先闪一下模块界面再进设置；openSettings 本身只是把 SettingsPage 压进导航栈。
             window.decorView.post { requestSettingsPage() }
             window.decorView.postDelayed({ requestSettingsPage(retry = false) }, 1500)

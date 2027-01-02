@@ -70,9 +70,9 @@ internal class PrivateUpdateSource private constructor(
      * 镜像优先、直连兜底（只用于体积很小的 JSON 请求）。
      * 国内不挂代理直连 GitHub 经常几十 KB/s 甚至直接连不上，所以先把请求发给
      * 可用的加速镜像，前一条失败再退回 api.github.com 直连。
-     * 顺序按裸网实测可达性：gh-proxy.com 首字节最稳，gh-proxy.org 次之，api 直连兜底。
+     * 顺序与 StarScout 的镜像池严格一致：gh-proxy.com → ghproxy.net → 直连兜底。
      */
-    private val routes = listOf("https://gh-proxy.com/", "https://gh-proxy.org/", "")
+    private val routes = listOf("https://gh-proxy.com/", "https://ghproxy.net/", "")
 
     /** 逐条通道尝试，前一条失败才换下一条；全失败时抛出最后一条的错误。 */
     private fun <T> viaRoutes(
@@ -171,8 +171,9 @@ internal class PrivateUpdateSource private constructor(
     /**
      * 通道清单：资产用浏览器下载直链（github.com/.../releases/download/...），镜像只做前缀；
      * 不经过 api.github.com 的资产接口。自建 CDN 直链有则最优先。
-     * 下载镜像顺序按裸网实测：gh-proxy.com 最稳（首字节与持续速度最好），ghproxy.net 次之，
-     * gh-proxy.org 容易提前断流放最后兜底，最后才是 GitHub 直连（裸网通常不可达，仅留作有代理网络时的兜底）。
+     * 下载镜像顺序与 StarScout（ShellBridge.download）严格一致：
+     * 镜像 gh-proxy → 镜像 ghproxy.net → 直连 github，不再插入其它镜像前缀。
+     * 自建 CDN 直链（Release 正文 apk 字段）是我们自己的对象存储，不属于镜像，有值时才排在最前。
      * 仓库公开，镜像与直连均匿名访问；仅在配置了令牌时直连才附带鉴权。
      */
     private fun channels(update: AppUpdate): List<Channel> {
@@ -182,7 +183,6 @@ internal class PrivateUpdateSource private constructor(
             ?: "https://github.com/$owner/$repo/releases/download/${update.tag}/${update.fileName}"
         list += Channel("https://gh-proxy.com/$direct", false)
         list += Channel("https://ghproxy.net/$direct", false)
-        list += Channel("https://gh-proxy.org/$direct", false)
         list += Channel(direct, token.isNotEmpty())
         return list
     }

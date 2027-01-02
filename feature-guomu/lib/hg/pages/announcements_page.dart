@@ -287,7 +287,7 @@ class _AnnouncementCard extends StatelessWidget {
                     Container(
                       width: 6,
                       height: 6,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: HgColors.orange,
                         shape: BoxShape.circle,
                       ),
@@ -345,7 +345,7 @@ class _AnnouncementCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               action.label,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: HgColors.orange,
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,

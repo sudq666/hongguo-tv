@@ -64,7 +64,7 @@ class _TvDetailPageState extends State<TvDetailPage> {
               padding: const EdgeInsets.symmetric(horizontal: 34),
               decoration: BoxDecoration(
                 color: kTvSurface,
-                border: const Border(
+                border: Border(
                   bottom: BorderSide(color: kTvLine, width: 1),
                 ),
               ),
@@ -85,13 +85,13 @@ class _TvDetailPageState extends State<TvDetailPage> {
                     ),
                   ),
                   const Spacer(),
-                  const Icon(
+                  Icon(
                     Icons.keyboard_return_rounded,
                     color: kTvMuted,
                     size: 17,
                   ),
                   const SizedBox(width: 6),
-                  const Text(
+                  Text(
                     '按返回键返回',
                     style: TextStyle(
                       color: kTvMuted,
@@ -179,7 +179,7 @@ class _TvDetailPageState extends State<TvDetailPage> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.movie_filter_rounded,
                           color: kTvOrangeSoft,
                           size: 15,
@@ -190,8 +190,8 @@ class _TvDetailPageState extends State<TvDetailPage> {
                             detail.episodeLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: kTvText,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               decoration: TextDecoration.none,
@@ -214,7 +214,7 @@ class _TvDetailPageState extends State<TvDetailPage> {
                   detail.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: kTvText,
                     fontSize: 28,
                     fontWeight: FontWeight.w900,
@@ -271,14 +271,14 @@ class _TvDetailPageState extends State<TvDetailPage> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.065),
+                            color: kTvFilm(0.065),
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(color: kTvLine),
                           ),
                           child: Text(
                             tag,
-                            style: const TextStyle(
-                              color: Color(0xFFC9CAD3),
+                            style: TextStyle(
+                              color: kTvMuted,
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
                               height: 1.2,
@@ -330,7 +330,7 @@ class _TvDetailPageState extends State<TvDetailPage> {
                         detail.isFinished ? '已完结 · 共 ${episodes.length} 集' : '连载中 · 已更新 ${episodes.length} 集',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: kTvMuted,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
@@ -344,13 +344,13 @@ class _TvDetailPageState extends State<TvDetailPage> {
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.video_library_outlined,
                       color: kTvOrangeSoft,
                       size: 16,
                     ),
                     const SizedBox(width: 6),
-                    const Text(
+                    Text(
                       '选集',
                       style: TextStyle(
                         color: kTvText,
@@ -432,12 +432,12 @@ class _MetaPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: accent
             ? kTvOrange.withValues(alpha: 0.14)
-            : Colors.white.withValues(alpha: 0.06),
+            : kTvFilm(0.06),
         borderRadius: BorderRadius.circular(7),
         border: Border.all(
           color: accent
               ? kTvOrange.withValues(alpha: 0.38)
-              : Colors.white.withValues(alpha: 0.08),
+              : kTvFilm(0.08),
         ),
       ),
       child: Row(
@@ -447,8 +447,8 @@ class _MetaPill extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: const TextStyle(
-              color: Color(0xFFF0EDE8),
+            style: TextStyle(
+              color: kTvText,
               fontSize: 12,
               fontWeight: FontWeight.w700,
               height: 1.2,
