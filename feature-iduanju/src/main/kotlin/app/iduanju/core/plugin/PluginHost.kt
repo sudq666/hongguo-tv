@@ -169,7 +169,9 @@ class PluginHost(
 
     fun allowsMedia(rawHost: String, promptIfBlocked: Boolean = true, skipDns: Boolean = fixture != null): Boolean {
         val host = rawHost.lowercase().trim()
-        if (host.isEmpty() || NetGuard.isIPLiteral(host)) return false
+        if (host.isEmpty()) return false
+        // 公网 IP 直连的图床/媒体（634 的 https://23.225.11.173:8443/…）没有域名可授权：仅拦内网与保留段。
+        if (NetGuard.isIPLiteral(host)) return !NetGuard.isBlockedIP(host.trim('[', ']'))
         if (mediaPolicy.allows(host)) return true
         if (!promptIfBlocked) return false
         if (DomainRule.parse(host)?.wildcard != false) return false

@@ -4,6 +4,8 @@ import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,6 +17,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -198,6 +207,17 @@ fun DomainAuthHostOverlay() {
     val req = DomainAuthHost.pending ?: return
     val c = IdjThemeColors
     val shape = RoundedCornerShape(24.dp)
+    val options = remember(req) {
+        buildList {
+            val wild = req.wildcard
+            if (wild != null) add("允许 $wild（含子域名）" to DomainAuthHost.Decision.ALLOW_WILDCARD)
+            add("${if (wild != null) "仅允许" else "允许"} ${req.host}" to DomainAuthHost.Decision.ALLOW_HOST)
+            add("拒绝" to DomainAuthHost.Decision.DENY)
+        }
+    }
+    var index by remember(req) { mutableStateOf(0) }
+    val focusRequester = remember(req) { FocusRequester() }
+    LaunchedEffect(req) { runCatching { focusRequester.requestFocus() } }
 
     Dialog(
         onDismissRequest = { req.finish(DomainAuthHost.Decision.DENY) },
@@ -207,6 +227,30 @@ fun DomainAuthHostOverlay() {
             Modifier
                 .widthIn(max = 420.dp)
                 .fillMaxWidth()
+                .focusRequester(focusRequester)
+                .focusable()
+                .onPreviewKeyEvent { e ->
+                    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (e.key) {
+                        Key.DirectionUp, Key.DirectionLeft -> {
+                            index = (index - 1 + options.size) % options.size
+                            true
+                        }
+                        Key.DirectionDown, Key.DirectionRight -> {
+                            index = (index + 1) % options.size
+                            true
+                        }
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                            req.finish(options[index].second)
+                            true
+                        }
+                        Key.Back, Key.Escape -> {
+                            req.finish(DomainAuthHost.Decision.DENY)
+                            true
+                        }
+                        else -> false
+                    }
+                }
                 .glassSurface(shape, shadowRadius = 24.dp, fallbackAlpha = 0.90f)
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -267,42 +311,34 @@ fun DomainAuthHostOverlay() {
             Spacer(Modifier.height(2.dp))
 
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (req.wildcard != null) {
-                    PillButton(
-                        title = "允许 ${req.wildcard}（含子域名）",
-                        modifier = Modifier.fillMaxWidth(),
-                        tone = PillTone.Accent,
-                        height = 42.dp,
+                options.forEachIndexed { i, opt ->
+                    val on = i == index
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(if (i == options.lastIndex) 40.dp else 42.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (on) c.accent else c.cardBorder.copy(alpha = 0.26f))
+                            .clickable { req.finish(opt.second) },
+                        contentAlignment = Alignment.Center,
                     ) {
-                        req.finish(DomainAuthHost.Decision.ALLOW_WILDCARD)
-                    }
-                    PillButton(
-                        title = "仅允许 ${req.host}",
-                        modifier = Modifier.fillMaxWidth(),
-                        tone = PillTone.Ink,
-                        height = 40.dp,
-                    ) {
-                        req.finish(DomainAuthHost.Decision.ALLOW_HOST)
-                    }
-                } else {
-                    PillButton(
-                        title = "允许 ${req.host}",
-                        modifier = Modifier.fillMaxWidth(),
-                        tone = PillTone.Accent,
-                        height = 42.dp,
-                    ) {
-                        req.finish(DomainAuthHost.Decision.ALLOW_HOST)
+                        Text(
+                            opt.first,
+                            color = if (on) c.onAccent else c.text,
+                            fontSize = if (i == options.lastIndex && options.size > 1) 14.sp else 15.sp,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    GlassTextButton(
-                        text = "拒绝",
-                        color = c.secondary,
-                        fontSize = 14.sp,
-                    ) {
-                        req.finish(DomainAuthHost.Decision.DENY)
-                    }
-                }
+                Text(
+                    "遥控器：上下选择 · OK 确认 · 返回键拒绝",
+                    color = c.tertiary,
+                    fontSize = 11.5.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }

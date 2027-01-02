@@ -76,23 +76,28 @@ class PluginImageFetcher(
         }
         suspend fun check(u: okhttp3.HttpUrl) {
             if ((u.scheme != "https" && u.scheme != "http") ||
-                u.encodedUsername.isNotEmpty() || u.encodedPassword.isNotEmpty() || NetGuard.isIPLiteral(u.host)) {
+                u.encodedUsername.isNotEmpty() || u.encodedPassword.isNotEmpty()) {
+                android.util.Log.w("idjimg", "拒绝 scheme/凭证 · ${u}")
                 error("图片域名未授权：${u.host}")
             }
-            if (!policy.allows(u.host)) {
-                val pName = store.manifest(r.plugin)?.name ?: r.plugin
-                val granted = app.iduanju.ui.components.DomainAuthHost.requestApprovalSuspend(
-                    pluginId = r.plugin,
-                    pluginName = pName,
-                    rawHost = u.host,
-                    isAlreadyAllowed = { store.mediaPolicy(r.plugin)?.allows(u.host) == true },
-                    onGrant = { ruleText -> store.addDomain(r.plugin, ruleText) },
-                )
-                if (granted) {
-                    policy = store.mediaPolicy(r.plugin) ?: policy
+            // 公网 IP 直连的图床（634 的 https://23.225.11.173:8443/…）没有域名可授权：
+            // 只要不是内网/环回/保留段就直接放行，绝不弹 60 秒的授权窗。
+            if (NetGuard.isIPLiteral(u.host)) {
+                if (NetGuard.isBlockedIP(u.host.trim('[', ']'))) {
+                    android.util.Log.w("idjimg", "拒绝 内网IP · ${u.host}")
+                    error("图片地址指向内网或保留地址，已拦截：${u.host}")
                 }
+                return
+            }
+            if (!policy.allows(u.host)) {
+                // 图片是次要资源：不能再像接口那样阻塞等人点授权（电视端会整页封面空 60 秒）。
+                // 这里直接登记进该插件的「域名权限」并放行，用户可在片源详情里逐条撤销。
+                android.util.Log.i("idjimg", "未声明域名自动登记 · ${r.plugin} · ${u.host}")
+                store.addDomain(r.plugin, u.host)
+                policy = store.mediaPolicy(r.plugin) ?: policy
             }
             if (!policy.allows(u.host) || NetGuard.resolvesToBlocked(u.host)) {
+                android.util.Log.w("idjimg", "拒绝 域名未授权/解析内网 · ${u.host} · allows=${policy.allows(u.host)}")
                 error("图片域名未授权：${u.host}")
             }
         }
@@ -131,6 +136,7 @@ class PluginImageFetcher(
                     throw e
                 } catch (e: Exception) {
                     lastError = e
+                    android.util.Log.w("idjimg", "请求失败 ${url} · ${e.javaClass.simpleName}: ${e.message}")
                     if (attempt == 2) throw e
                 }
             }
@@ -142,6 +148,7 @@ class PluginImageFetcher(
             throw lastError ?: error("图片加载失败 · ${url.host}")
         }
         var data = bytes ?: error("跳转过多")
+        android.util.Log.i("idjimg", "ok ${url.host} ${data.size}B")
         if (t != null) {
             when (t.optString("type")) {
                 "aes" -> data = PluginMedia.aes(t, data)

@@ -69,6 +69,12 @@ class IdjApp private constructor(val app: Context) {
         library = LibraryStore(app)
         plugins = PluginStore(app)
         runCatching { plugins.seedBundledSubscription() }
+        // 本地插件补丁包（assets/plugin-overrides）：仅覆盖已装且版本更低的同 id 插件，放到后台跑，失败忽略。
+        runCatching {
+            Thread {
+                runCatching { plugins.applyBundledOverrides() }
+            }.apply { isDaemon = true }.start()
+        }
         pluginAccounts = PluginAccountManager(app)
         huangguo = HuangguoCoreClient(
             app.filesDir,

@@ -169,6 +169,9 @@ private fun TvAppShell(m: TvAppModel) {
             TvOverlayLayer(m.overlays)
             TvToastView(m.toast)
             app.iduanju.ui.components.SiteVerifyHostOverlay()
+            // 片源访问未声明的公网域名时的授权窗：之前只在手机端定义、电视端从未挂载，
+            // 导致插件请求在后台空等 60 秒后失败（整页无内容/封面全空）。
+            app.iduanju.ui.components.DomainAuthHostOverlay()
         }
     }
 }

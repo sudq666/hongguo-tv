@@ -44,14 +44,19 @@ class PluginVideo(val inst: PluginInstance, private val extraDomains: List<Strin
     }
 
     private fun allowsMediaHost(h: String): Boolean {
-        if (NetGuard.isIPLiteral(h)) return false
+        // 公网 IP 图床/媒体（如 634 的 https://23.225.11.173:8443/…）没有域名可授权：
+        // 只要不是内网/环回/保留地址就直接放行，否则整条线路的封面都会被判成空 URL。
+        if (NetGuard.isIPLiteral(h)) return !NetGuard.isBlockedIP(h.trim('[', ']'))
         if (media.allows(h)) return true
         return inst.host.allowsMedia(h)
     }
 
     private fun cover(u: String, headers: Map<String, String> = emptyMap(), transform: JSONObject? = null): String {
         val h = runCatching { java.net.URI(u).host }.getOrNull() ?: return ""
-        if (!allowsMediaHost(h)) return ""
+        if (!allowsMediaHost(h)) {
+            android.util.Log.w("idjimg", "封面被拒 $pid · $h")
+            return ""
+        }
         // Ciphertext CDNs (黄果 pic.gwvoos.com 等) must go through PluginMedia so the fetcher can decrypt even
         // when an older plugin omits coverTransform; handing the raw URL to Coil renders a broken poster.
         val encrypted = transform != null ||
@@ -605,7 +610,9 @@ class PluginVideo(val inst: PluginInstance, private val extraDomains: List<Strin
                 val o = v as? JSONObject ?: return null
                 return if (o.optString("type") in setOf("stripes", "aes", "xor")) o else null
             }
-            fun hostAllowed(h: String): Boolean = !NetGuard.isIPLiteral(h) && (media.allows(h) || onCheckHost?.invoke(h) == true)
+            fun hostAllowed(h: String): Boolean =
+                if (NetGuard.isIPLiteral(h)) !NetGuard.isBlockedIP(h.trim('[', ']'))
+                else (media.allows(h) || onCheckHost?.invoke(h) == true)
             fun safeImage(u: String, headers: Map<String, String> = emptyMap(), transform: JSONObject? = null): String {
                 val h = runCatching { java.net.URI(u).host }.getOrNull() ?: return ""
                 if (!hostAllowed(h)) return ""

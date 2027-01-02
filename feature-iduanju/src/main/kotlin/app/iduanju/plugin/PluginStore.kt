@@ -827,6 +827,34 @@ class PluginStore(private val ctx: Context,
         runCatching { f to PluginBundle.parse(bundledText(f)).manifest }.getOrNull()
     }.filterNot { (_, m) -> m.id in NATIVE_BUNDLED_SKIP_IDS }
 
+    /**
+     * 本地缺陷补丁包（assets 下的 plugin-overrides 目录）：只覆盖「已经装过且版本更低」的同 id 插件，
+     * 不会新装插件、不改订阅清单、不影响未安装的用户（例如 634 封面按公网 IP 直取）。
+     */
+    fun bundledOverrides(): List<Pair<String, PluginManifest>> = runCatching {
+        ctx.assets.list("plugin-overrides")?.filter { it.endsWith(".idjplugin") }?.sorted() ?: emptyList()
+    }.getOrDefault(emptyList()).mapNotNull { f ->
+        runCatching { f to PluginBundle.parse(ctx.assets.open("plugin-overrides/$f").use { it.readBytes().toString(Charsets.UTF_8) }).manifest }.getOrNull()
+    }
+
+    /** 同步执行，调用方自行放到后台线程；返回覆盖数量。 */
+    fun applyBundledOverrides(): Int {
+        val overrides = bundledOverrides()
+        if (overrides.isEmpty()) return 0
+        val installed = plugins.toList()
+        var applied = 0
+        overrides.forEach { (file, m) ->
+            val cur = installed.firstOrNull { it.id == m.id } ?: return@forEach
+            if (PluginManifest.compare(cur.version, m.version) >= 0) return@forEach
+            runCatching {
+                val text = ctx.assets.open("plugin-overrides/$file").use { it.readBytes().toString(Charsets.UTF_8) }
+                install(text, origin = "bundled-override")
+                applied++
+            }
+        }
+        return applied
+    }
+
     companion object {
         private val NATIVE_BUNDLED_SKIP_IDS = setOf("com.iduanju.hongguo", "com.iduanju.huangguo")
         const val KEY = "stv.plugins.index"
